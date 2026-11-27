@@ -1,0 +1,133 @@
+/**
+ * Textos legales de Congrega. Se muestran dentro de la app (Perfil y registro) y se publican como páginas web
+ * con `node --experimental-strip-types scripts/build-legal.mts` (carpeta legal/), para las fichas de las tiendas.
+ *
+ * ANTES DE PUBLICAR: cambia SOPORTE_EMAIL por un correo real que leas, y RESPONSABLE por el nombre de la persona o
+ * empresa que opera Congrega. Estos textos son una base razonable, no asesoría legal: haz que los revise un abogado.
+ */
+export const SOPORTE_EMAIL = 'soporte@congrega.app';
+export const RESPONSABLE = 'el equipo de Congrega';
+export const LEGAL_FECHA = '18 de noviembre de 2026';
+
+export type LegalKind = 'privacy' | 'terms';
+export type LegalDoc = { title: string; sections: { h: string; p: string[] }[] };
+
+export const LEGAL: Record<LegalKind, LegalDoc> = {
+  privacy: {
+    title: 'Política de privacidad',
+    sections: [
+      {
+        h: 'Quiénes somos',
+        p: [
+          `Congrega es una aplicación para que las congregaciones compartan comunicados y peticiones de oración. La opera ${RESPONSABLE}. Para cualquier duda sobre tus datos escribe a ${SOPORTE_EMAIL}.`,
+          `Última actualización: ${LEGAL_FECHA}.`,
+        ],
+      },
+      {
+        h: 'Qué datos recogemos',
+        p: [
+          'Tu nombre y tu número de teléfono, que usas para crear tu cuenta y entrar. Tu contraseña se guarda cifrada y nadie, incluidos nosotros, puede leerla.',
+          'La congregación a la que perteneces, tu nivel (miembro, líder o administrador) y el estado de tu cuenta.',
+          'Lo que publicas: comunicados, peticiones de oración e imágenes. También tu actividad dentro de la app: "Me gusta", comunicados leídos y peticiones por las que estás orando.',
+          'Un identificador de tu dispositivo para enviarte notificaciones, solo si las aceptas.',
+          'No recogemos tu ubicación, tus contactos ni datos para publicidad, y no usamos herramientas de seguimiento ni de análisis de terceros.',
+        ],
+      },
+      {
+        h: 'Para qué los usamos',
+        p: [
+          'Para crear y mantener tu cuenta, comprobar que perteneces a tu congregación, mostrarte su contenido, enviarte avisos importantes y moderar lo que se publica.',
+          'No vendemos ni compartimos tus datos con fines comerciales.',
+        ],
+      },
+      {
+        h: 'Quién puede ver tu información',
+        p: [
+          'Los miembros de tu congregación ven tu nombre junto a lo que publicas. Los líderes y administradores de tu congregación también ven tu teléfono.',
+          'Las peticiones marcadas como anónimas no muestran tu nombre a los demás miembros, pero los líderes y administradores pueden ver quién las envió para poder moderar.',
+          'Nadie fuera de tu congregación puede ver tu contenido ni tus datos.',
+        ],
+      },
+      {
+        h: 'Con quién los almacenamos',
+        p: [
+          'Usamos Supabase para la base de datos, el inicio de sesión y el almacenamiento de imágenes. Para las notificaciones usamos Firebase Cloud Messaging de Google en Android y el servicio de notificaciones de Expo en iPhone. Estos proveedores solo procesan los datos para prestar el servicio.',
+        ],
+      },
+      {
+        h: 'Cuánto tiempo los conservamos',
+        p: [
+          'Los comunicados y las peticiones se eliminan solos cuando termina la duración que se eligió al publicarlos. Las imágenes se borran con ellos.',
+          'Tu cuenta se conserva hasta que la elimines.',
+        ],
+      },
+      {
+        h: 'Tus derechos',
+        p: [
+          'Puedes eliminar tu cuenta en cualquier momento desde Perfil, con el botón "Eliminar mi cuenta". Se borran tu nombre y tu teléfono, tu actividad y tus borradores, y se cierra tu acceso. Lo que ya habías publicado puede seguir visible, sin tu nombre, hasta que caduque.',
+          `Para pedir una copia de tus datos, corregirlos o cualquier otra solicitud, escribe a ${SOPORTE_EMAIL}.`,
+        ],
+      },
+      {
+        h: 'Menores de edad',
+        p: ['Congrega no está dirigida a menores de 13 años y no recogemos datos de ellos a sabiendas. Si crees que un menor se registró, avísanos y eliminaremos la cuenta.'],
+      },
+      {
+        h: 'Cambios en esta política',
+        p: ['Si la cambiamos de forma importante, te avisaremos en la app. La versión vigente siempre está disponible en Perfil.'],
+      },
+    ],
+  },
+  terms: {
+    title: 'Términos de uso',
+    sections: [
+      {
+        h: 'Aceptación',
+        p: [`Al crear una cuenta en Congrega aceptas estos términos. Última actualización: ${LEGAL_FECHA}.`],
+      },
+      {
+        h: 'Tu cuenta',
+        p: [
+          'Necesitas el código de tu congregación y la aprobación de un líder o administrador para entrar. Eres responsable de mantener segura tu contraseña y de que tus datos sean verdaderos.',
+        ],
+      },
+      {
+        h: 'Uso respetuoso',
+        p: [
+          'Congrega es un espacio de comunidad. No se permite publicar contenido ofensivo, que acose o discrimine, amenazas, spam, información falsa, contenido sexual, ni nada que sea ilegal o viole los derechos de otras personas.',
+          'No compartas datos personales de otras personas sin su permiso.',
+        ],
+      },
+      {
+        h: 'Moderación',
+        p: [
+          'Los líderes y administradores revisan lo que se publica y pueden rechazar o eliminar contenido. Cualquier miembro puede reportar contenido inapropiado y bloquear a otros miembros desde el menú de cada publicación. Los líderes revisan los reportes y quitan el contenido que incumpla estas reglas.',
+          'Podemos suspender o eliminar cuentas que incumplan estos términos.',
+        ],
+      },
+      {
+        h: 'Planes',
+        p: [
+          'Congrega ofrece un plan gratis con límites de miembros, comunicados y peticiones al mes, y un plan Premium con límites ampliados. El plan lo contrata la congregación con su administrador, fuera de la app. Los miembros nunca pagan dentro de Congrega.',
+          'Si el plan Premium vence y la congregación supera los límites del plan gratis, tras un periodo de gracia pasa a solo lectura: sus miembros pueden seguir leyendo pero no publicar ni aprobar hasta renovar el plan o bajar de los límites.',
+        ],
+      },
+      {
+        h: 'Contenido',
+        p: [
+          'Lo que publicas es tuyo y de la congregación. Nos autorizas a mostrarlo a los miembros de tu congregación mientras esté publicado. Eres responsable de lo que publicas.',
+        ],
+      },
+      {
+        h: 'Disponibilidad y responsabilidad',
+        p: [
+          'Hacemos lo posible por mantener el servicio disponible, pero se ofrece "tal cual", sin garantía de que funcione sin interrupciones. En la medida que permita la ley, no somos responsables de pérdidas derivadas del uso de la app.',
+        ],
+      },
+      {
+        h: 'Contacto',
+        p: [`Para dudas, reportes o solicitudes escribe a ${SOPORTE_EMAIL}.`],
+      },
+    ],
+  },
+};

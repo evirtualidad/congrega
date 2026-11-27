@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "757529307839",
+    "project_id": "congrega-d3d47",
+    "storage_bucket": "congrega-d3d47.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:757529307839:android:6d1af4b4bd5e510293b40a",
+        "android_client_info": {
+          "package_name": "app.congrega.mobile"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCFlNiUtseABfa8bdNrscmys0sKmkHor-c"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

@@ -1,0 +1,280 @@
+import React, { useState } from 'react';
+import { Animated, Pressable, View } from 'react-native';
+import * as Haptics from 'expo-haptics';
+import { Badge, IconButton, Segmented } from '../ui/Controls';
+import { Card, Fab, TAB_SPACE, useInsets } from '../ui/Chrome';
+import { Icon } from '../ui/Icon';
+import { PopOnChange, Press, Reveal, smooth, useScrollFx } from '../ui/Motion';
+import { Hero, Txt } from '../ui/Txt';
+import { R, useTheme } from '../theme';
+import { useApp } from '../data/store';
+import { eventDayLabel, fmtMinutes, fmtTime, monthShort, WEEKDAYS, WEEKDAYS_SHORT } from '../data/format';
+import { eventEnd, nextOccurrence } from '../data/types';
+import type { CalEvent, WeeklyEvent } from '../data/types';
+import { useEventMenu, useWeeklyMenu } from './menus';
+
+export function EventsScreen() {
+  const { c } = useTheme();
+  const { top } = useInsets();
+  const app = useApp();
+  const fx = useScrollFx();
+  const [tab, setTab] = useState<'next' | 'weekly' | 'past'>('next');
+  const list = tab === 'past' ? app.eventsPast : app.eventsUpcoming;
+
+  return (
+    <View style={{ flex: 1 }}>
+      <Animated.ScrollView
+        onScroll={fx.onScroll}
+        scrollEventThrottle={16}
+        contentContainerStyle={{ paddingTop: top + 14, paddingBottom: TAB_SPACE + 40, paddingHorizontal: 20, gap: 18 }}
+        showsVerticalScrollIndicator={false}
+      >
+        <Reveal index={0}>
+          <Animated.View style={[{ gap: 12 }, fx.hero]}>
+            <Hero a="Calendario" b="de eventos" />
+            <Txt color="inkSoft">
+              {tab === 'weekly'
+                ? 'Cultos y reuniones que se repiten cada semana.'
+                : app.eventsUpcoming.length === 0
+                  ? 'Aquí verás cultos, reuniones y actividades.'
+                  : app.eventsUpcoming.length === 1
+                    ? '1 evento por delante.'
+                    : `${app.eventsUpcoming.length} eventos por delante.`}
+            </Txt>
+          </Animated.View>
+        </Reveal>
+
+        <Reveal index={1}>
+          <Segmented
+            value={tab}
+            onChange={setTab}
+            options={[
+              { key: 'next', label: 'Próximos', count: app.eventsUpcoming.length },
+              { key: 'weekly', label: 'Semanales', count: app.eventsWeekly.length },
+              { key: 'past', label: 'Pasados' },
+            ]}
+          />
+        </Reveal>
+
+        {tab === 'weekly' ? (
+          <>
+            {app.eventsWeekly.length === 0 && (
+              <Reveal key="empty-weekly" index={0}>
+                <Card tint={4} style={{ alignItems: 'flex-start', gap: 6, borderRadius: R.tile }}>
+                  <Txt v="h3">Aún no hay horarios fijos</Txt>
+                  <Txt color="inkSoft">
+                    {app.isMod ? 'Agrega tus cultos y reuniones de cada semana, una sola vez: día y hora.' : 'Cuando tu congregación agregue sus cultos y reuniones semanales, los verás aquí.'}
+                  </Txt>
+                </Card>
+              </Reveal>
+            )}
+            {app.eventsWeekly.map((w, i) => (
+              <Reveal key={`weekly-${w.id}`} index={i + 2} from={26}>
+                <WeeklyCard w={w} tint={i % c.tints.length} />
+              </Reveal>
+            ))}
+          </>
+        ) : null}
+
+        {tab !== 'weekly' && list.length === 0 && (
+          <Reveal key={`empty-${tab}`} index={0}>
+            <Card tint={4} style={{ alignItems: 'flex-start', gap: 6, borderRadius: R.tile }}>
+              <Txt v="h3">{tab === 'next' ? 'No hay eventos próximos' : 'Todavía no hay eventos pasados'}</Txt>
+              <Txt color="inkSoft">
+                {tab === 'next' && app.isMod ? 'Toca "Nuevo evento" para agendar el primero.' : tab === 'next' ? 'Cuando tu congregación agende algo, lo verás aquí.' : 'Los eventos que ya ocurrieron se guardan aquí por un tiempo.'}
+              </Txt>
+            </Card>
+          </Reveal>
+        )}
+
+        {tab !== 'weekly' && list.map((e, i) => (
+          <Reveal key={`${tab}-${e.id}`} index={i + 2} from={26}>
+            <EventCard e={e} tint={i % c.tints.length} past={tab === 'past'} />
+          </Reveal>
+        ))}
+      </Animated.ScrollView>
+      {app.isMod && (tab === 'weekly' ? <Fab label="Nuevo horario" icon="repeat" onPress={() => app.openSheet('weekly')} /> : <Fab label="Nuevo evento" icon="calendar" onPress={() => app.openSheet('event')} />)}
+    </View>
+  );
+}
+
+function DateTile({ ts, tint }: { ts: number; tint: number }) {
+  const { c } = useTheme();
+  return (
+    <View style={{ width: 58, height: 66, borderRadius: R.ctrl, backgroundColor: c.tints[tint], alignItems: 'center', justifyContent: 'center' }}>
+      <Txt v="tiny" color="inkSoft" style={{ letterSpacing: 0.6 }}>
+        {monthShort(ts)}
+      </Txt>
+      <Txt v="num" style={{ fontSize: 28, lineHeight: 32 }}>
+        {new Date(ts).getDate()}
+      </Txt>
+    </View>
+  );
+}
+
+/** Botón "Asistiré": lo usan la tarjeta y la vista de detalle. */
+export function AttendButton({ e }: { e: CalEvent }) {
+  const { c } = useTheme();
+  const app = useApp();
+  return (
+    <Press
+      accessibilityRole="button"
+      accessibilityState={{ selected: e.iGo }}
+      accessibilityLabel="Asistiré"
+      scaleTo={0.94}
+      onPress={() => {
+        if (!e.iGo) Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+        app.toggleGoing(e.id);
+      }}
+      style={{
+        height: 46,
+        paddingHorizontal: 16,
+        borderRadius: R.pill,
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 8,
+        backgroundColor: e.iGo ? c.successSoft : c.surfaceAlt,
+      }}
+    >
+      <PopOnChange trigger={e.iGo}>
+        <Icon name="check" size={19} color={e.iGo ? c.success : c.inkSoft} stroke={e.iGo ? 2.4 : 1.9} />
+      </PopOnChange>
+      <Txt v="smallS" style={{ color: e.iGo ? c.success : c.inkSoft }}>
+        {e.iGo ? 'Asistiré' : 'Confirmar asistencia'}
+      </Txt>
+    </Press>
+  );
+}
+
+/** "Sé la primera persona en confirmar", "12 personas asistirán"… */
+export function goingText(e: CalEvent, past: boolean): string {
+  if (e.going === 0) return past ? 'Nadie confirmó' : 'Sé la primera persona en confirmar';
+  if (e.going === 1) return past ? '1 persona asistió' : '1 persona asistirá';
+  return `${e.going} personas ${past ? 'asistieron' : 'asistirán'}`;
+}
+
+export const attachmentsText = (n: number) => (n === 1 ? '1 adjunto' : `${n} adjuntos`);
+
+export function EventCard({ e, tint, past }: { e: CalEvent; tint: number; past: boolean }) {
+  const { c } = useTheme();
+  const app = useApp();
+  const openMenu = useEventMenu(e);
+  const group = e.groupId ? app.findGroup(e.groupId) : undefined;
+  const live = !past && e.startsAt <= Date.now() && eventEnd(e) > Date.now();
+  const when = `${eventDayLabel(e.startsAt)} · ${fmtTime(e.startsAt)}${e.endsAt ? ` a ${fmtTime(e.endsAt)}` : ''}`;
+
+  return (
+    <Press
+      onPress={() => app.openDetail('event', e.id)}
+      scaleTo={0.99}
+      accessibilityRole="button"
+      accessibilityLabel={`Abrir evento ${e.title}`}
+    >
+      <Card style={{ padding: 16, gap: 14, opacity: past ? 0.85 : 1 }}>
+        <View style={{ flexDirection: 'row', gap: 14, alignItems: 'flex-start' }}>
+          <DateTile ts={e.startsAt} tint={tint} />
+          <View style={{ flex: 1, gap: 6 }}>
+            <Txt v="h3">{e.title}</Txt>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+              <Icon name="clock" size={15} color={c.inkSoft} />
+              <Txt v="small" color="inkSoft" style={{ flex: 1 }}>
+                {when}
+              </Txt>
+            </View>
+            {!!e.place && (
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                <Icon name="mapPin" size={15} color={c.inkSoft} />
+                <Txt v="small" color="inkSoft" style={{ flex: 1 }}>
+                  {e.place}
+                </Txt>
+              </View>
+            )}
+            {(live || e.images.length > 0 || group) && (
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+                {group && <Badge label={group.name} tone="accent" icon="users" />}
+                {live && <Badge label="Ocurriendo ahora" tone="success" icon="sparkle" />}
+                {e.images.length > 0 && <Badge label={attachmentsText(e.images.length)} icon="paperclip" />}
+              </View>
+            )}
+          </View>
+          {openMenu && <IconButton icon="more" label="Opciones del evento" size={36} onPress={openMenu} />}
+        </View>
+
+        {!!e.body && (
+          <Txt color="inkSoft" numberOfLines={2}>
+            {e.body}
+          </Txt>
+        )}
+
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+          {!past && <AttendButton e={e} />}
+          <Txt v="small" color="inkSoft" style={{ flex: 1 }}>
+            {goingText(e, past)}
+          </Txt>
+        </View>
+      </Card>
+    </Press>
+  );
+}
+
+/** Horario fijo: "Cada domingo · 10:00 a. m.". Va en su propio apartado, separado de los eventos sueltos. */
+export function WeeklyCard({ w, tint }: { w: WeeklyEvent; tint: number }) {
+  const { c } = useTheme();
+  const openMenu = useWeeklyMenu(w);
+  const app = useApp();
+  const group = w.groupId ? app.findGroup(w.groupId) : undefined;
+  const [open, setOpen] = useState(false);
+  const next = nextOccurrence(w);
+  const live = next.start <= Date.now() && next.end > Date.now();
+  const sameDayAhead = !live && eventDayLabel(next.start) === 'Hoy';
+  const time = `${fmtMinutes(w.startMin)}${w.endMin != null ? ` a ${fmtMinutes(w.endMin)}` : ''}`;
+
+  return (
+    <Card style={{ padding: 16, gap: 12 }}>
+      <View style={{ flexDirection: 'row', gap: 14, alignItems: 'flex-start' }}>
+        <View style={{ width: 58, height: 66, borderRadius: R.ctrl, backgroundColor: c.tints[tint], alignItems: 'center', justifyContent: 'center' }}>
+          <Txt v="tiny" color="inkSoft" style={{ letterSpacing: 0.6 }}>
+            CADA
+          </Txt>
+          <Txt v="num" style={{ fontSize: 24, lineHeight: 30 }}>
+            {WEEKDAYS_SHORT[w.weekday].toUpperCase()}
+          </Txt>
+        </View>
+        <View style={{ flex: 1, gap: 6 }}>
+          <Txt v="h3">{w.title}</Txt>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+            <Icon name="clock" size={15} color={c.inkSoft} />
+            <Txt v="small" color="inkSoft" style={{ flex: 1 }}>
+              {`${WEEKDAYS[w.weekday]} · ${time}`}
+            </Txt>
+          </View>
+          {!!w.place && (
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+              <Icon name="mapPin" size={15} color={c.inkSoft} />
+              <Txt v="small" color="inkSoft" style={{ flex: 1 }}>
+                {w.place}
+              </Txt>
+            </View>
+          )}
+        </View>
+        {openMenu && <IconButton icon="more" label="Opciones del horario" size={36} onPress={openMenu} />}
+      </View>
+
+      {!!w.body && (
+        <Pressable onPress={() => setOpen(!open)} accessibilityLabel={open ? 'Mostrar menos' : 'Leer más'}>
+          <Txt color="inkSoft" numberOfLines={open ? undefined : 2}>
+            {w.body}
+          </Txt>
+        </Pressable>
+      )}
+
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+        {group && <Badge label={group.name} tone="accent" icon="users" />}
+        {live ? <Badge label="Ocurriendo ahora" tone="success" icon="sparkle" /> : sameDayAhead ? <Badge label="Hoy" tone="accent" icon="calendar" /> : null}
+        <Txt v="small" color="inkSoft">
+          {live ? 'En curso' : `Próxima vez: ${eventDayLabel(next.start)}`}
+        </Txt>
+      </View>
+    </Card>
+  );
+}

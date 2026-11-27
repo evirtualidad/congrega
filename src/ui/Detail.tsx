@@ -1,0 +1,166 @@
+import React from 'react';
+import { View } from 'react-native';
+import { Sheet } from './Chrome';
+import { Avatar } from './Cards';
+import { ImageCarousel } from './Carousel';
+import { Icon } from './Icon';
+import { Txt } from './Txt';
+import { useTheme } from '../theme';
+import { useApp } from '../data/store';
+import { eventDayLabel, fmtDayLong, fmtTime, timeAgo } from '../data/format';
+import { ROLE_LABEL, eventEnd } from '../data/types';
+import { Stat } from './Post';
+import { ExpiryTag } from './Expiry';
+import { Badge } from './Controls';
+import { PrayStat, PrayerAvatar } from '../screens/PrayerScreen';
+import { AttendButton, goingText } from '../screens/EventsScreen';
+
+/** Vista de detalle: abre un comunicado o un evento con texto completo y fotos en grande (carrusel si hay varias). */
+export function DetailSheet() {
+  const app = useApp();
+  const target = app.detail;
+  // Se conserva el último contenido mientras la hoja se cierra con animación.
+  const last = React.useRef(target);
+  if (target) last.current = target;
+  const t = target ?? last.current;
+
+  const ann = t?.kind === 'announcement' ? app.findAnnouncement(t.id) : undefined;
+  const ev = t?.kind === 'event' ? app.findEvent(t.id) : undefined;
+  const pr = t?.kind === 'prayer' ? app.findPrayer(t.id) : undefined;
+  const exists = !!(ann || ev || pr);
+
+  // Si el elemento desaparece (lo eliminaron o venció), se cierra sola.
+  React.useEffect(() => {
+    if (target && !exists) app.closeDetail();
+  }, [target, exists]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  return (
+    <Sheet visible={!!target && exists} onClose={app.closeDetail} title={ann ? 'Comunicado' : pr ? 'Petición de oración' : 'Evento'}>
+      {ann && <AnnouncementDetail id={ann.id} />}
+      {ev && <EventDetail id={ev.id} />}
+      {pr && <PrayerDetail id={pr.id} />}
+    </Sheet>
+  );
+}
+
+function AnnouncementDetail({ id }: { id: string }) {
+  const { c } = useTheme();
+  const app = useApp();
+  const a = app.findAnnouncement(id)!;
+  const me = app.me!;
+  const author = app.authorOf(a.authorId);
+  const liked = a.iLiked;
+  const read = a.iRead;
+
+  // Abrir el comunicado cuenta como visto (el ojo de la tarjeta).
+  React.useEffect(() => {
+    if (!read) app.toggleRead(id);
+  }, [id]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  return (
+    <View style={{ gap: 16 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+        <Avatar name={author?.name ?? '?'} size={42} />
+        <View style={{ flex: 1 }}>
+          <Txt v="smallS">{author?.name}</Txt>
+          <Txt v="tiny" color="inkSoft">
+            {`${author ? ROLE_LABEL[author.role] : ''} · ${timeAgo(a.publishedAt ?? a.createdAt)}`}
+          </Txt>
+        </View>
+      </View>
+      <Txt v="title">{a.title}</Txt>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+        {a.pinnedAt != null && <Badge label="Fijado" tone="accent" icon="pin" />}
+        <ExpiryTag expiresAt={a.expiresAt} />
+      </View>
+      <ImageCarousel images={a.images} onOpen={(i) => app.openViewer(a.images, i)} />
+      <Txt color="inkSoft">{a.body}</Txt>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 18 }}>
+        <Stat icon="heart" count={a.likeCount} on={liked} onColor={c.danger} label={liked ? 'Quitar me gusta' : 'Me gusta'} onPress={() => app.toggleLike(a.id)} />
+        <Stat icon="eye" count={a.readCount} on={read} onColor={c.success} label="Personas que lo vieron" />
+      </View>
+    </View>
+  );
+}
+
+function PrayerDetail({ id }: { id: string }) {
+  const app = useApp();
+  const p = app.findPrayer(id)!;
+  const author = app.authorOf(p.authorId);
+  return (
+    <View style={{ gap: 16 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+        <PrayerAvatar anonymous={p.anonymous} name={author?.name} size={42} />
+        <View style={{ flex: 1 }}>
+          <Txt v="smallS">{p.anonymous ? 'Anónimo' : author?.name}</Txt>
+          <Txt v="tiny" color="inkSoft">
+            {timeAgo(p.approvedAt ?? p.createdAt)}
+          </Txt>
+        </View>
+      </View>
+      <Txt v="title">{p.title}</Txt>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+        {p.status === 'approved' && p.pinnedAt != null && <Badge label="Fijada" tone="accent" icon="pin" />}
+        {p.status === 'approved' && <ExpiryTag expiresAt={p.expiresAt} />}
+        {p.status === 'pending' && <Badge label={`Dura ${p.durationDays} días al publicarse`} tone="neutral" icon="clock" />}
+      </View>
+      <Txt color="inkSoft">{p.body}</Txt>
+      {p.status === 'approved' && (
+        <View style={{ flexDirection: 'row' }}>
+          <PrayStat p={p} withText />
+        </View>
+      )}
+    </View>
+  );
+}
+
+function EventDetail({ id }: { id: string }) {
+  const { c } = useTheme();
+  const app = useApp();
+  const e = app.findEvent(id)!;
+  const past = eventEnd(e) <= Date.now();
+  const when = `${eventDayLabel(e.startsAt)}, ${fmtDayLong(e.startsAt)}`;
+  const hours = `${fmtTime(e.startsAt)}${e.endsAt ? ` a ${fmtTime(e.endsAt)}` : ''}`;
+  return (
+    <View style={{ gap: 16 }}>
+      <Txt v="title">{e.title}</Txt>
+      <View style={{ gap: 10, backgroundColor: c.surfaceAlt, borderRadius: 16, padding: 14 }}>
+        <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
+          <Icon name="calendar" size={18} color={c.inkSoft} />
+          <Txt v="bodyS" style={{ flex: 1 }}>
+            {when}
+          </Txt>
+        </View>
+        <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
+          <Icon name="clock" size={18} color={c.inkSoft} />
+          <Txt v="bodyS" style={{ flex: 1 }}>
+            {hours}
+          </Txt>
+        </View>
+        {!!e.place && (
+          <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
+            <Icon name="mapPin" size={18} color={c.inkSoft} />
+            <Txt v="bodyS" style={{ flex: 1 }}>
+              {e.place}
+            </Txt>
+          </View>
+        )}
+      </View>
+      {e.images.length > 0 && (
+        <>
+          <ImageCarousel images={e.images} onOpen={(i) => app.openViewer(e.images, i)} />
+        </>
+      )}
+      {!!e.body && <Txt color="inkSoft">{e.body}</Txt>}
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+        {!past && <AttendButton e={e} />}
+        <Txt v="small" color="inkSoft" style={{ flex: 1 }}>
+          {goingText(e, past)}
+        </Txt>
+      </View>
+      <Txt v="tiny" color="inkFaint">
+        Publicado por {e.authorName}
+      </Txt>
+    </View>
+  );
+}

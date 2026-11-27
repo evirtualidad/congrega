@@ -1,0 +1,24 @@
+# Congrega 2.0 (versión oficial)
+
+Esta es la versión oficial desde el 26 nov 2026 (dock: Inicio · Comunidad · Calendario · Perfil, con Administrar). La anterior quedó como respaldo en `congrega-v1-respaldo`.
+Usa el mismo Supabase. Las migraciones de escala y privacidad (20261126_*) ya están aplicadas.
+
+## Qué cambia
+- **Dock de 4 pestañas:** Inicio · Comunidad · Calendario · Perfil.
+  - Comunidad: interruptor Oración / Grupos (el grupo abierto muestra comunicados, eventos, integrantes y cargos).
+  - Calendario: lo que era Eventos (con horarios fijos).
+- **Administrar** (solo líderes y administrador), dentro de Perfil: Centro de aprobación, Miembros, Grupos y cargos, código de invitación y uso del plan.
+- **Perfil:** botón arriba a la derecha con Claro / Oscuro / Sistema (la elección se recuerda). Orden: datos → Administrar → Cerrar sesión → Ayuda y privacidad → "Eliminar mi cuenta" (solo texto, al final y apartado).
+
+## Estética
+Conserva el diseño de la versión oficial (índigo, Bricolage + Figtree, pasteles). La variante con la estética azul de la referencia de viajes está guardada aparte en `congrega-v2-azul`.
+
+## Escala (26 nov 2026)
+- Comunicados: solo los últimos 100 (+ fijados) y conteos de "me gusta"/lecturas vía `comunicado_stats` (ya no baja la lista de personas).
+- Perfiles: se piden columnas explícitas, sin `fcm_token`. Cuando todos los celulares usen esta versión, aplicar `supabase/migrations/20261126_ocultar_token_NO_APLICAR_AUN.sql`.
+- Tiempo real solo de MI congregación (comunicados, peticiones, perfiles); consulta periódica cada 60 s y solo con la app abierta.
+- Teléfonos: los perfiles se piden con `perfiles_visibles()`; solo líderes y administradores ven teléfonos ajenos (cada quien ve el suyo). La protección completa (y ocultar el token) se activa al aplicar `20261126_ocultar_token_NO_APLICAR_AUN.sql`, cuando todos usen la V2.
+- Tiempo real: ya no escucha `perfiles`; altas y cambios de miembros llegan con la consulta de 60 s y los avisos push.
+- Contraseña temporal: al restablecerla (Miembros o portal del dueño), el servidor marca `app_metadata.clave_temporal`; al ingresar con ella la app muestra `ChangePasswordScreen` y no deja avanzar hasta crear una contraseña propia (`changePassword` → `clave_cambiada()`).
+- Perfil → Seguridad → "Cambiar mi contraseña" (pide la actual y la nueva dos veces).
+- Contraseña temporal: el cuadro ahora muestra la clave seleccionable con botones "Copiar contraseña" y "Enviar por WhatsApp" (usa `expo-clipboard`, módulo nativo nuevo: requiere un build nuevo).
