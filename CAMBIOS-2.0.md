@@ -48,3 +48,4 @@ Conserva el diseño de la versión oficial (índigo, Bricolage + Figtree, pastel
 - Administrar: tarjeta «Tu paquete» con medidor de miembros, precio y estado (reemplaza el uso del plan gratis).
 - Portal: selector de paquete al registrar un pago (monto automático en USD, editable), paquete visible en la ficha y aviso si se supera.
 - Migración: `20261128_paquetes.sql` (ya aplicada). Nuevas congregaciones empiezan en Vela.
+- Portal: botones «1 mes / 6 meses / 12 meses» copian un mensaje con el enlace de pago de PayPal del paquete. Migración `20261128_enlaces_paypal.sql` (aplicada).

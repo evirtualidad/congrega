@@ -765,7 +765,9 @@ function renderPanel() {
 
     ${c.solo_lectura ? `<section class="sec"><div class="lock"><b>Bloqueada.</b> <span class="mut">${c.en_prueba ? 'La prueba de 14 días terminó' : 'La suscripción venció'} y nadie puede entrar a la app. Se desbloquea al registrar un pago.</span></div></section>` : ''}
 
-    <section class="sec"><h3>Cobrar</h3><div class="box"><p class="mut">Mensaje listo para enviar por WhatsApp.</p><div class="acts" style="margin-top:10px"><button class="btn s sm" id="rc">Copiar recordatorio</button></div></div></section>
+    <section class="sec"><h3>Cobrar</h3><div class="box"><p class="mut">Mensaje listo para enviar por WhatsApp.</p><div class="acts" style="margin-top:10px"><button class="btn s sm" id="rc">Copiar recordatorio</button></div>
+      <p class="mut" style="margin-top:14px">Enlace de pago de PayPal · ${esc(paq(over(c) ? c.paquete_sugerido : c.paquete)?.nombre ?? '')}</p>
+      <div class="acts" style="margin-top:8px"><button class="btn s sm" data-link="1m">1 mes</button><button class="btn s sm" data-link="6m">6 meses</button><button class="btn s sm" data-link="12m">12 meses</button></div></div></section>
 
     <section class="sec"><h3>Registrar pago</h3>
       <form id="pf" class="box f">
@@ -810,6 +812,12 @@ function renderPanel() {
   document.getElementById('sc').onclick = closePanel;
   document.getElementById('cx').onclick = closePanel;
   document.getElementById('cc').onclick = () => copy(c.codigo, 'Código copiado.');
+  layer.querySelectorAll('[data-link]').forEach((bt) => (bt.onclick = () => {
+    const k = paq(over(c) ? c.paquete_sugerido : c.paquete), n = bt.dataset.link, url = k?.['enlace_' + n];
+    if (!url) return toast('Ese enlace no está configurado.', true);
+    const meses = n === '1m' ? '1 mes' : n === '6m' ? '6 meses (pagas 5)' : '12 meses (pagas 10)';
+    copy(`Hola${c.admin_nombre ? ' ' + c.admin_nombre.split(' ')[0] : ''}, este es el enlace para pagar Congrega · paquete ${k.nombre} · ${meses}: ${url}\nCuando pagues, avísame y activo tu suscripción.`, 'Enlace copiado.');
+  }));
   document.getElementById('rc').onclick = () => {
     const quien = c.admin_nombre ? c.admin_nombre.split(' ')[0] : 'hola';
     let t;
