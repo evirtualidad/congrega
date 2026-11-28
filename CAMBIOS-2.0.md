@@ -53,3 +53,4 @@ Conserva el diseño de la versión oficial (índigo, Bricolage + Figtree, pastel
 ## Cambio de paquete e Inicio (28 nov 2026)
 - Administrar: «Cambiar de paquete» muestra Vela, Antorcha, Faro y Sol con límite y precio; el actual va marcado y el recomendado (si se superó el límite) destacado. Cada uno abre WhatsApp con la solicitud ya escrita. Número destino en `src/lib/plans.ts` (`SOPORTE_WHATSAPP`).
 - Inicio: encabezados «Próximo evento» (con icono de calendario y tarjeta tintada) y «Comunicados» para no confundirlos.
+- Inicio: la tarjeta «Próximo evento» se rediseñó con degradado índigo (sin verde), fecha en bloque blanco, hora y lugar con iconos y botón «Confirmar asistencia» en cápsula.
