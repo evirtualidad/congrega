@@ -4,7 +4,7 @@ import { Gallery, Mark } from '../ui/Art';
 import { Avatar } from '../ui/Cards';
 import { Card, Fab, TAB_SPACE, useInsets } from '../ui/Chrome';
 import { PostCard, PostHeader, Stat } from '../ui/Post';
-import { Icon } from '../ui/Icon';
+import { Icon, IconName } from '../ui/Icon';
 import { Badge, IconButton, SectionLabel } from '../ui/Controls';
 import { ExpiryTag } from '../ui/Expiry';
 import { useAnnMenu } from './menus';
@@ -24,7 +24,15 @@ export function FeedScreen({ goPrayers, goProfile, goReview, goGroups }: { goPra
   const pending = app.isMod ? app.pendingUsers.length + app.drafts.length + app.prayersPending.length + app.reportCount : 0;
   const firstUnpinned = app.published.findIndex((a) => a.pinnedAt == null);
   const unread = app.published.filter((a) => !a.iRead).length;
-  const praying = app.prayersApproved.reduce((s, p) => s + p.prayingCount, 0);
+  const planLabel = (() => {
+    const cg = app.cong;
+    if (cg?.plan !== 'premium') return 'Sin suscripción';
+    if (cg.trial && cg.planExpiresAt) {
+      const d = Math.max(0, Math.ceil((cg.planExpiresAt - Date.now()) / 86400000));
+      return d <= 1 ? 'Prueba · termina mañana' : `Prueba · quedan ${d} días`;
+    }
+    return 'Suscripción activa';
+  })();
   const planNotice = (() => {
     const cg = app.cong;
     if (!cg || !app.isAdmin || cg.plan !== 'premium' || !cg.planExpiresAt) return null;
@@ -70,12 +78,14 @@ export function FeedScreen({ goPrayers, goProfile, goReview, goGroups }: { goPra
               <Txt v="smallS" numberOfLines={1}>
                 {app.cong?.name}
               </Txt>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-                <Icon name="badge" size={13} color={c.accent} stroke={2.1} />
-                <Txt v="tiny" color="inkSoft">
-                  {app.isAdmin ? (app.cong?.plan === 'premium' ? 'Plan premium' : 'Plan gratis') : 'Comunidad verificada'}
-                </Txt>
-              </View>
+              {app.isAdmin && (
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                  <Icon name="badge" size={13} color={c.accent} stroke={2.1} />
+                  <Txt v="tiny" color="inkSoft">
+                    {planLabel}
+                  </Txt>
+                </View>
+              )}
             </View>
           </View>
           <Press onPress={goProfile} accessibilityRole="button" accessibilityLabel="Abrir mi perfil" scaleTo={0.9}>
@@ -126,14 +136,11 @@ export function FeedScreen({ goPrayers, goProfile, goReview, goGroups }: { goPra
           </Animated.View>
         </Reveal>
 
-        {/* Teselas pastel */}
-        <Reveal index={2}>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 20, gap: 12, paddingVertical: 22 }}>
-            <Tile tint={0} n={app.published.length} label="Comunicados publicados" />
-            <Tile tint={2} n={app.prayersApproved.length} label="Peticiones activas" onPress={goPrayers} />
-            <Tile tint={1} n={praying} label="Oraciones en curso" onPress={goPrayers} />
-            {(app.groups.length > 0 || app.isAdmin) && <Tile tint={4} n={app.groups.length} label="Grupos y ministerios" onPress={goGroups} />}
-          </ScrollView>
+        {/* Resumen: una fila compacta, sin desplazamiento */}
+        <Reveal index={2} style={{ flexDirection: 'row', gap: 10, paddingHorizontal: 20, paddingTop: 20, paddingBottom: 22 }}>
+          <Tile tint={0} icon="book" n={app.published.length} label="Comunicados" />
+          <Tile tint={2} icon="heart" n={app.prayersApproved.length} label="Peticiones activas" onPress={goPrayers} />
+          {(app.groups.length > 0 || app.isAdmin) && <Tile tint={4} icon="users" n={app.groups.length} label="Grupos" onPress={goGroups} />}
         </Reveal>
 
         <View style={{ paddingHorizontal: 20, gap: 18 }}>
@@ -161,32 +168,23 @@ export function FeedScreen({ goPrayers, goProfile, goReview, goGroups }: { goPra
   );
 }
 
-function Tile({ tint, n, label, onPress }: { tint: number; n: number; label: string; onPress?: () => void }) {
+function Tile({ tint, icon, n, label, onPress }: { tint: number; icon: IconName; n: number; label: string; onPress?: () => void }) {
   const { c } = useTheme();
   const shown = useCount(n);
   return (
     <Press
       onPress={onPress}
       disabled={!onPress}
-      scaleTo={0.95}
-      style={{
-        width: 156,
-        height: 142,
-        borderRadius: R.tile,
-        padding: 16,
-        justifyContent: 'space-between',
-        backgroundColor: c.tints[tint],
-      }}
+      accessibilityRole={onPress ? 'button' : undefined}
+      accessibilityLabel={`${label}: ${n}`}
+      scaleTo={0.96}
+      style={{ flex: 1, minHeight: 84, borderRadius: R.card, paddingVertical: 12, paddingHorizontal: 14, justifyContent: 'space-between', backgroundColor: c.tints[tint] }}
     >
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-        <Txt v="num">{shown}</Txt>
-        {onPress && (
-          <View style={{ width: 30, height: 30, borderRadius: 15, backgroundColor: c.surface, alignItems: 'center', justifyContent: 'center' }}>
-            <Icon name="arrowUpRight" size={15} color={c.ink} stroke={2.2} />
-          </View>
-        )}
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+        <Txt v="num" style={{ fontSize: 28, lineHeight: 32 }}>{shown}</Txt>
+        <Icon name={icon} size={18} color={c.inkSoft} stroke={2} />
       </View>
-      <Txt v="smallS" color="inkSoft">
+      <Txt v="tiny" color="inkSoft" numberOfLines={2}>
         {label}
       </Txt>
     </Press>
