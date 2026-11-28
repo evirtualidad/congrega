@@ -23,6 +23,7 @@ export function Ticket({ ts, dim, children }: { ts: number; dim?: boolean; child
     <View
       style={{
         flexDirection: 'row',
+        alignSelf: 'stretch',
         backgroundColor: bg,
         borderRadius: R.card,
         overflow: 'hidden',
@@ -31,26 +32,26 @@ export function Ticket({ ts, dim, children }: { ts: number; dim?: boolean; child
         opacity: dim ? 0.8 : 1,
       }}
     >
-      <View style={{ width: 84, alignItems: 'center', justifyContent: 'center', paddingVertical: 18, gap: 2 }}>
+      <View style={{ width: 84, alignItems: 'center', justifyContent: 'center', paddingVertical: 18, gap: 4 }}>
         <Txt v="tiny" style={{ color: today ? (dark ? YELLOW : c.warn) : c.inkFaint, letterSpacing: 0.8 }}>
           {today ? 'HOY' : WEEKDAYS_SHORT[d.getDay()].toUpperCase()}
         </Txt>
-        <Txt v="num" style={{ fontSize: 38, lineHeight: 42, color: c.ink }}>
+        <Txt v="num" style={{ fontSize: 36, lineHeight: 44, color: c.ink }}>
           {d.getDate()}
         </Txt>
-        <Txt v="small" color="inkSoft">
+        <Txt v="small" color="inkSoft" style={{ marginTop: 2 }}>
           {monthShort(ts)}
         </Txt>
       </View>
 
-      {/* Línea de corte */}
-      <View style={{ width: 2, overflow: 'hidden', marginVertical: 14 }}>
-        <View style={{ width: 8, height: '100%', marginLeft: -6, borderWidth: 1.5, borderStyle: 'dashed', borderColor: dash, borderRadius: 1 }} />
+      {/* Línea de corte: posición absoluta, así no influye en la altura del ticket */}
+      <View pointerEvents="none" style={{ position: 'absolute', left: 83, top: 14, bottom: 14, width: 2, overflow: 'hidden' }}>
+        <View style={{ position: 'absolute', top: 0, bottom: 0, left: -6, width: 8, borderWidth: 1.5, borderStyle: 'dashed', borderColor: dash, borderRadius: 1 }} />
       </View>
       <View style={{ position: 'absolute', left: 84 - NOTCH / 2 + 1, top: -NOTCH / 2, width: NOTCH, height: NOTCH, borderRadius: NOTCH / 2, backgroundColor: c.bg }} />
       <View style={{ position: 'absolute', left: 84 - NOTCH / 2 + 1, bottom: -NOTCH / 2, width: NOTCH, height: NOTCH, borderRadius: NOTCH / 2, backgroundColor: c.bg }} />
 
-      <View style={{ flex: 1, padding: 16, gap: 8, minWidth: 0 }}>{children}</View>
+      <View style={{ flex: 1, padding: 16, paddingLeft: 20, gap: 8, minWidth: 0 }}>{children}</View>
     </View>
   );
 }
