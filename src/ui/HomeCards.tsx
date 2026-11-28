@@ -66,11 +66,13 @@ export function NextEvent() {
   const live = e.startsAt <= Date.now();
   const where = e.place ? ` · ${e.place}` : '';
   return (
+    <View style={{ gap: 10 }}>
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+      <Icon name="calendar" size={18} color={c.accent} stroke={2.1} />
+      <Txt v="h3">{live ? 'Ocurriendo ahora' : 'Próximo evento'}</Txt>
+    </View>
     <Press onPress={() => app.openDetail('event', e.id)} scaleTo={0.99} accessibilityRole="button" accessibilityLabel={`Próximo evento: ${e.title}`}>
-      <Card style={{ gap: 12, padding: 16 }}>
-        <Txt v="tiny" color="inkSoft">
-          {live ? 'Ocurriendo ahora' : 'Próximo evento'}
-        </Txt>
+      <Card tint={1} style={{ gap: 12, padding: 16 }}>
         <View style={{ flexDirection: 'row', gap: 14, alignItems: 'center' }}>
           <View style={{ width: 54, height: 60, borderRadius: R.ctrl, backgroundColor: c.tints[2], alignItems: 'center', justifyContent: 'center' }}>
             <Txt v="tiny" color="inkSoft">
@@ -92,5 +94,6 @@ export function NextEvent() {
         {!live && <AttendButton e={e} />}
       </Card>
     </Press>
+    </View>
   );
 }
