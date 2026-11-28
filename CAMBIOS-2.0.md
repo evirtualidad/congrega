@@ -49,3 +49,7 @@ Conserva el diseño de la versión oficial (índigo, Bricolage + Figtree, pastel
 - Portal: selector de paquete al registrar un pago (monto automático en USD, editable), paquete visible en la ficha y aviso si se supera.
 - Migración: `20261128_paquetes.sql` (ya aplicada). Nuevas congregaciones empiezan en Vela.
 - Portal: botones «1 mes / 6 meses / 12 meses» copian un mensaje con el enlace de pago de PayPal del paquete. Migración `20261128_enlaces_paypal.sql` (aplicada).
+
+## Cambio de paquete e Inicio (28 nov 2026)
+- Administrar: «Cambiar de paquete» muestra Vela, Antorcha, Faro y Sol con límite y precio; el actual va marcado y el recomendado (si se superó el límite) destacado. Cada uno abre WhatsApp con la solicitud ya escrita. Número destino en `src/lib/plans.ts` (`SOPORTE_WHATSAPP`).
+- Inicio: encabezados «Próximo evento» (con icono de calendario y tarjeta tintada) y «Comunicados» para no confundirlos.

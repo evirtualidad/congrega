@@ -9,6 +9,7 @@ import { Hero, Txt } from '../ui/Txt';
 import { R, useTheme } from '../theme';
 import { useApp } from '../data/store';
 import { Meter } from './ProfileScreen';
+import { PlanPicker } from '../ui/PlanPicker';
 
 function Entry({ icon, tone, title, hint, badge, onPress }: { icon: IconName; tone: 'accent' | 'success'; title: string; hint: string; badge?: number; onPress: () => void }) {
   const { c } = useTheme();
@@ -112,6 +113,12 @@ export function AdminScreen({ onBack, goReview, goMembers, goGroups }: { onBack:
               </Txt>
             )}
           </Card>
+        </Reveal>
+      )}
+
+      {app.isAdmin && (
+        <Reveal index={6}>
+          <PlanPicker />
         </Reveal>
       )}
     </Animated.ScrollView>

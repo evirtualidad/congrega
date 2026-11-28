@@ -168,6 +168,12 @@ export function FeedScreen({ goPrayers, goProfile, goReview, goGroups }: { goPra
         ) : null}
 
         <View style={{ paddingHorizontal: 20, gap: 18 }}>
+          {app.published.length > 0 && (
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+              <Icon name="book" size={18} color={c.accent} stroke={2.1} />
+              <Txt v="h3">Comunicados</Txt>
+            </View>
+          )}
           {!app.loaded && app.published.length === 0 && <FeedSkeleton />}
           {app.loaded && app.published.length === 0 && (
             <EmptyState
