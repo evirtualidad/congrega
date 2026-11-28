@@ -13,6 +13,7 @@ import { eventEnd, nextOccurrence } from '../data/types';
 import type { CalEvent, WeeklyEvent } from '../data/types';
 import { useEventMenu, useWeeklyMenu } from './menus';
 import { EmptyState, usePullRefresh } from '../ui/States';
+import { Ticket, TicketAttend } from '../ui/Ticket';
 
 export function EventsScreen() {
   const { c } = useTheme();
@@ -177,49 +178,44 @@ export function EventCard({ e, tint, past }: { e: CalEvent; tint: number; past: 
       accessibilityRole="button"
       accessibilityLabel={`Abrir evento ${e.title}`}
     >
-      <Card style={{ padding: 16, gap: 14, opacity: past ? 0.85 : 1 }}>
-        <View style={{ flexDirection: 'row', gap: 14, alignItems: 'flex-start' }}>
-          <DateTile ts={e.startsAt} tint={tint} />
-          <View style={{ flex: 1, gap: 6 }}>
-            <Txt v="h3">{e.title}</Txt>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-              <Icon name="clock" size={15} color={c.inkSoft} />
-              <Txt v="small" color="inkSoft" style={{ flex: 1 }}>
-                {when}
-              </Txt>
-            </View>
-            {!!e.place && (
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                <Icon name="mapPin" size={15} color={c.inkSoft} />
-                <Txt v="small" color="inkSoft" style={{ flex: 1 }}>
-                  {e.place}
-                </Txt>
-              </View>
-            )}
-            {(live || e.images.length > 0 || group) && (
-              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-                {group && <Badge label={group.name} tone="accent" icon="users" />}
-                {live && <Badge label="Ocurriendo ahora" tone="success" icon="sparkle" />}
-                {e.images.length > 0 && <Badge label={attachmentsText(e.images.length)} icon="paperclip" />}
-              </View>
-            )}
-          </View>
-          {openMenu && <IconButton icon="more" label="Opciones del evento" size={36} onPress={openMenu} />}
+      <Ticket ts={e.startsAt} dim={past}>
+        <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 6 }}>
+          <Txt v="h3" style={{ flex: 1 }}>
+            {e.title}
+          </Txt>
+          {openMenu && <IconButton icon="more" label="Opciones del evento" size={32} onPress={openMenu} />}
         </View>
-
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+          <Icon name="clock" size={15} color={c.inkSoft} />
+          <Txt v="small" color="inkSoft" style={{ flex: 1 }}>
+            {`${fmtTime(e.startsAt)}${e.endsAt ? ` a ${fmtTime(e.endsAt)}` : ''}`}
+          </Txt>
+        </View>
+        {!!e.place && (
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+            <Icon name="mapPin" size={15} color={c.inkSoft} />
+            <Txt v="small" color="inkSoft" style={{ flex: 1 }}>
+              {e.place}
+            </Txt>
+          </View>
+        )}
+        {(live || e.images.length > 0 || group) && (
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+            {group && <Badge label={group.name} tone="accent" icon="users" />}
+            {live && <Badge label="Ocurriendo ahora" tone="success" icon="sparkle" />}
+            {e.images.length > 0 && <Badge label={attachmentsText(e.images.length)} icon="paperclip" />}
+          </View>
+        )}
         {!!e.body && (
           <Txt color="inkSoft" numberOfLines={2}>
             {e.body}
           </Txt>
         )}
-
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-          {!past && <AttendButton e={e} />}
-          <Txt v="small" color="inkSoft" style={{ flex: 1 }}>
-            {goingText(e, past)}
-          </Txt>
-        </View>
-      </Card>
+        {!past && <TicketAttend e={e} />}
+        <Txt v="small" color="inkSoft">
+          {goingText(e, past)}
+        </Txt>
+      </Ticket>
     </Press>
   );
 }
