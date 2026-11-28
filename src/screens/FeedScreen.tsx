@@ -6,6 +6,7 @@ import { Card, Fab, TAB_SPACE, useInsets } from '../ui/Chrome';
 import { PostCard, PostHeader, Stat } from '../ui/Post';
 import { Icon, IconName } from '../ui/Icon';
 import { NextEvent, StartGuide } from '../ui/HomeCards';
+import { EmptyState, FeedSkeleton, usePullRefresh } from '../ui/States';
 import { Badge, IconButton, SectionLabel } from '../ui/Controls';
 import { ExpiryTag } from '../ui/Expiry';
 import { useAnnMenu } from './menus';
@@ -25,6 +26,7 @@ export function FeedScreen({ goPrayers, goProfile, goReview, goGroups }: { goPra
   const pending = app.isMod ? app.pendingUsers.length + app.drafts.length + app.prayersPending.length + app.reportCount : 0;
   const firstUnpinned = app.published.findIndex((a) => a.pinnedAt == null);
   const unread = app.published.filter((a) => !a.iRead).length;
+  const pull = usePullRefresh();
   const planLabel = (() => {
     const cg = app.cong;
     if (cg?.plan !== 'premium') return 'Sin suscripción';
@@ -50,6 +52,7 @@ export function FeedScreen({ goPrayers, goProfile, goReview, goGroups }: { goPra
   return (
     <View style={{ flex: 1 }}>
       <Animated.ScrollView
+        refreshControl={pull}
         onScroll={fx.onScroll}
         scrollEventThrottle={16}
         contentContainerStyle={{ paddingTop: top + 8, paddingBottom: TAB_SPACE + 40 }}
@@ -158,13 +161,16 @@ export function FeedScreen({ goPrayers, goProfile, goReview, goGroups }: { goPra
         ) : null}
 
         <View style={{ paddingHorizontal: 20, gap: 18 }}>
-          {app.published.length === 0 && (
-            <Card>
-              <Txt v="h3">Aún no hay comunicados</Txt>
-              <Txt color="inkSoft" style={{ marginTop: 6 }}>
-                {app.isMod ? 'Toca "Nuevo comunicado" para publicar el primero.' : 'Cuando tu congregación publique algo, lo verás aquí.'}
-              </Txt>
-            </Card>
+          {!app.loaded && app.published.length === 0 && <FeedSkeleton />}
+          {app.loaded && app.published.length === 0 && (
+            <EmptyState
+              icon="book"
+              tint={0}
+              title="Aún no hay comunicados"
+              text={app.isMod ? 'Publica el primero: un aviso, el boletín de la semana o una invitación.' : 'Cuando tu congregación publique algo, lo verás aquí.'}
+              actionLabel={app.isMod ? 'Nuevo comunicado' : undefined}
+              onAction={app.isMod ? () => app.openSheet('announcement') : undefined}
+            />
           )}
           {app.published.map((a, i) => (
             <Reveal key={a.id} index={i + 3}>

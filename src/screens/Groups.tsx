@@ -3,6 +3,7 @@ import { Animated, View } from 'react-native';
 import { Avatar } from '../ui/Cards';
 import { Badge, Button, IconButton, SectionLabel, Segmented } from '../ui/Controls';
 import { Card, Fab, TAB_SPACE, useInsets } from '../ui/Chrome';
+import { EmptyState, usePullRefresh } from '../ui/States';
 import { Icon } from '../ui/Icon';
 import { Press, Reveal, useScrollFx } from '../ui/Motion';
 import { Hero, Txt } from '../ui/Txt';
@@ -49,10 +50,12 @@ export function GroupsScreen({ onBack, onOpen, switcher }: { onBack?: () => void
   const { top } = useInsets();
   const app = useApp();
   const fx = useScrollFx();
+  const pull = usePullRefresh();
 
   return (
     <View style={{ flex: 1 }}>
       <Animated.ScrollView
+        refreshControl={pull}
         onScroll={fx.onScroll}
         scrollEventThrottle={16}
         contentContainerStyle={{ paddingTop: top + 14, paddingBottom: TAB_SPACE + 90, paddingHorizontal: 20, gap: 16 }}
@@ -77,9 +80,13 @@ export function GroupsScreen({ onBack, onOpen, switcher }: { onBack?: () => void
 
         {app.groups.length === 0 && (
           <Reveal index={1}>
-            <Empty
+            <EmptyState
+              icon="users"
+              tint={4}
               title={app.isAdmin ? 'Aún no hay grupos' : 'Todavía no estás en ningún grupo'}
-              text={app.isAdmin ? 'Toca "Nuevo grupo" para crear el primero: jóvenes, alabanza, células…' : 'El administrador o el líder de un grupo te agrega cuando corresponda.'}
+              text={app.isAdmin ? 'Crea el primero: jóvenes, alabanza, células… Lo que se publica en un grupo solo lo ven sus integrantes.' : 'El administrador o el líder de un grupo te agrega cuando corresponda.'}
+              actionLabel={app.isAdmin ? 'Nuevo grupo' : undefined}
+              onAction={app.isAdmin ? () => app.openSheet('group') : undefined}
             />
           </Reveal>
         )}

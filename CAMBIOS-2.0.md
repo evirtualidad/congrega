@@ -36,3 +36,8 @@ Conserva el diseño de la versión oficial (índigo, Bricolage + Figtree, pastel
 - Administrar: «Invitar por WhatsApp» y «Copiar» el código de invitación.
 - Detalle del comunicado: «Leído por X de Y» (líderes y administradores).
 - Perfil: «Mi cuenta» reúne contraseña, apariencia, bloqueados y cerrar sesión.
+
+## Estética (28 nov 2026)
+- Estados vacíos con círculo de color, icono y botón de acción (Inicio, Calendario, Peticiones, Grupos).
+- Esqueletos de carga en Inicio mientras llegan los comunicados (ya no parpadea «Aún no hay comunicados»).
+- Deslizar hacia abajo para actualizar en Inicio, Calendario, Peticiones y Grupos.
