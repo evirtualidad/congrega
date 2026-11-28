@@ -56,3 +56,4 @@ Conserva el diseño de la versión oficial (índigo, Bricolage + Figtree, pastel
 - Inicio: la tarjeta «Próximo evento» se rediseñó con degradado índigo (sin verde), fecha en bloque blanco, hora y lugar con iconos y botón «Confirmar asistencia» en cápsula.
 - Cambiar de paquete: selector «1 mes / 6 meses / 12 meses» (6 = 1 gratis, 12 = 2 gratis); los precios de las tarjetas y el mensaje de WhatsApp se ajustan al periodo elegido.
 - Eventos en forma de entrada (ticket): fecha a la izquierda (día de la semana, día grande, mes), línea de corte con muescas y datos a la derecha, con «Confirmar asistencia» amarillo a todo el ancho de esa columna. Gris oscuro en modo oscuro y blanco en claro. Aplica al Calendario y a «Próximo evento» en Inicio (reemplaza el degradado).
+- Calendario: encabezado «Eventos» sobre la lista; la tarjeta ticket queda limpia (sin descripción ni «personas asistirán»), que ahora se ven solo al abrir el evento.

@@ -95,6 +95,15 @@ export function EventsScreen() {
           </Reveal>
         )}
 
+        {tab !== 'weekly' && list.length > 0 && (
+          <Reveal key={`head-${tab}`} index={1}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+              <Icon name="calendar" size={18} color={c.accent} stroke={2.1} />
+              <Txt v="h3">{tab === 'next' ? 'Eventos' : 'Eventos pasados'}</Txt>
+            </View>
+          </Reveal>
+        )}
+
         {tab !== 'weekly' && list.map((e, i) => (
           <Reveal key={`${tab}-${e.id}`} index={i + 2} from={26}>
             <EventCard e={e} tint={i % c.tints.length} past={tab === 'past'} />
@@ -206,15 +215,7 @@ export function EventCard({ e, tint, past }: { e: CalEvent; tint: number; past: 
             {e.images.length > 0 && <Badge label={attachmentsText(e.images.length)} icon="paperclip" />}
           </View>
         )}
-        {!!e.body && (
-          <Txt color="inkSoft" numberOfLines={2}>
-            {e.body}
-          </Txt>
-        )}
         {!past && <TicketAttend e={e} />}
-        <Txt v="small" color="inkSoft">
-          {goingText(e, past)}
-        </Txt>
       </Ticket>
     </Press>
   );
