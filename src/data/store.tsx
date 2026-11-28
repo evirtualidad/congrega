@@ -242,6 +242,7 @@ const alive = (x: { deleted?: boolean; expiresAt: number | null }, now: number) 
 
 type AppCtx = {
   ready: boolean;
+  loaded: boolean;
   // sesión
   me: User | null;
   cong: Congregation | null;
@@ -373,6 +374,7 @@ const EMPTY_USAGE = { members: 0, announcements: 0, prayers: 0 };
 
 export function AppProvider({ children }: { children: React.ReactNode }) {
   const [ready, setReady] = useState(false);
+  const [loaded, setLoaded] = useState(false); // ya llegaron los datos de la congregación (evita mostrar «aún no hay…» mientras cargan)
   const [mustChange, setMustChange] = useState(false);
   const changedPw = useRef(new Set<string>()); // quienes ya cambiaron la clave en esta sesión (evita un valor viejo del token)
   const [me, setMe] = useState<User | null>(null);
@@ -405,6 +407,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const clearSession = useCallback(() => {
     setMustChange(false);
+    setLoaded(false);
     setMe(null);
     setCong(null);
     setJoining(null);
@@ -494,6 +497,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       if (rp.data) setReports(rp.data.map(toReport));
       if (plist) setUsers((plist as any[]).map(toUser));
       if (a) setAnns(a);
+      setLoaded(true);
       if (pv.data || pt.data) {
         const map = new Map<string, Prayer>();
         for (const r of pv.data ?? []) map.set(r.id, toPrayer(r, { count: r.oraciones, iPray: r.yo_oro }));
@@ -661,6 +665,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const value: AppCtx = {
     ready,
+    loaded,
     mustChangePassword: mustChange,
     me,
     cong,

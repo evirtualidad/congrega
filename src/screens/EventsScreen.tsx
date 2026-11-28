@@ -12,6 +12,7 @@ import { eventDayLabel, fmtMinutes, fmtTime, monthShort, WEEKDAYS, WEEKDAYS_SHOR
 import { eventEnd, nextOccurrence } from '../data/types';
 import type { CalEvent, WeeklyEvent } from '../data/types';
 import { useEventMenu, useWeeklyMenu } from './menus';
+import { EmptyState, usePullRefresh } from '../ui/States';
 
 export function EventsScreen() {
   const { c } = useTheme();
@@ -20,10 +21,12 @@ export function EventsScreen() {
   const fx = useScrollFx();
   const [tab, setTab] = useState<'next' | 'weekly' | 'past'>('next');
   const list = tab === 'past' ? app.eventsPast : app.eventsUpcoming;
+  const pull = usePullRefresh();
 
   return (
     <View style={{ flex: 1 }}>
       <Animated.ScrollView
+        refreshControl={pull}
         onScroll={fx.onScroll}
         scrollEventThrottle={16}
         contentContainerStyle={{ paddingTop: top + 14, paddingBottom: TAB_SPACE + 40, paddingHorizontal: 20, gap: 18 }}
@@ -60,12 +63,14 @@ export function EventsScreen() {
           <>
             {app.eventsWeekly.length === 0 && (
               <Reveal key="empty-weekly" index={0}>
-                <Card tint={4} style={{ alignItems: 'flex-start', gap: 6, borderRadius: R.tile }}>
-                  <Txt v="h3">Aún no hay horarios fijos</Txt>
-                  <Txt color="inkSoft">
-                    {app.isMod ? 'Agrega tus cultos y reuniones de cada semana, una sola vez: día y hora.' : 'Cuando tu congregación agregue sus cultos y reuniones semanales, los verás aquí.'}
-                  </Txt>
-                </Card>
+                <EmptyState
+                  icon="repeat"
+                  tint={4}
+                  title="Aún no hay horarios fijos"
+                  text={app.isMod ? 'Agrega tus cultos y reuniones de cada semana, una sola vez: día y hora.' : 'Cuando tu congregación agregue sus cultos y reuniones semanales, los verás aquí.'}
+                  actionLabel={app.isMod ? 'Nuevo horario' : undefined}
+                  onAction={app.isMod ? () => app.openSheet('weekly') : undefined}
+                />
               </Reveal>
             )}
             {app.eventsWeekly.map((w, i) => (
@@ -78,12 +83,14 @@ export function EventsScreen() {
 
         {tab !== 'weekly' && list.length === 0 && (
           <Reveal key={`empty-${tab}`} index={0}>
-            <Card tint={4} style={{ alignItems: 'flex-start', gap: 6, borderRadius: R.tile }}>
-              <Txt v="h3">{tab === 'next' ? 'No hay eventos próximos' : 'Todavía no hay eventos pasados'}</Txt>
-              <Txt color="inkSoft">
-                {tab === 'next' && app.isMod ? 'Toca "Nuevo evento" para agendar el primero.' : tab === 'next' ? 'Cuando tu congregación agende algo, lo verás aquí.' : 'Los eventos que ya ocurrieron se guardan aquí por un tiempo.'}
-              </Txt>
-            </Card>
+            <EmptyState
+              icon="calendar"
+              tint={4}
+              title={tab === 'next' ? 'No hay eventos próximos' : 'Todavía no hay eventos pasados'}
+              text={tab === 'next' ? (app.isMod ? 'Agenda el primero: un culto, una reunión o una actividad.' : 'Cuando tu congregación agende algo, lo verás aquí.') : 'Los eventos que ya ocurrieron se guardan aquí por un tiempo.'}
+              actionLabel={tab === 'next' && app.isMod ? 'Nuevo evento' : undefined}
+              onAction={tab === 'next' && app.isMod ? () => app.openSheet('event') : undefined}
+            />
           </Reveal>
         )}
 

@@ -3,6 +3,7 @@ import { Animated, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { Avatar } from '../ui/Cards';
 import { PostCard, PostHeader, Stat } from '../ui/Post';
+import { EmptyState, usePullRefresh } from '../ui/States';
 import { Badge, IconButton, SectionLabel, Segmented } from '../ui/Controls';
 import { ExpiryTag } from '../ui/Expiry';
 import { usePrayerMenu } from './menus';
@@ -22,12 +23,14 @@ export function PrayerScreen({ switcher }: { switcher?: React.ReactNode } = {}) 
   const fx = useScrollFx();
   const [tab, setTab] = useState<'all' | 'mine'>('all');
   const list = tab === 'all' ? app.prayersApproved : app.myPrayers;
+  const pull = usePullRefresh();
   const firstUnpinned = list.findIndex((p) => p.pinnedAt == null);
   const total = app.prayersApproved.reduce((s, p) => s + p.prayingCount, 0);
 
   return (
     <View style={{ flex: 1 }}>
       <Animated.ScrollView
+        refreshControl={pull}
         onScroll={fx.onScroll}
         scrollEventThrottle={16}
         contentContainerStyle={{ paddingTop: top + 14, paddingBottom: TAB_SPACE + 40, paddingHorizontal: 20, gap: 18 }}
@@ -54,10 +57,14 @@ export function PrayerScreen({ switcher }: { switcher?: React.ReactNode } = {}) 
 
         {list.length === 0 && (
           <Reveal key={`empty-${tab}`} index={0}>
-            <Card tint={2} style={{ alignItems: 'flex-start', gap: 6, borderRadius: R.tile }}>
-              <Txt v="h3">{tab === 'mine' ? 'Aún no has enviado peticiones' : 'No hay peticiones activas'}</Txt>
-              <Txt color="inkSoft">Toca "Nueva petición" para compartir lo que necesitas. Puedes hacerlo de forma anónima.</Txt>
-            </Card>
+            <EmptyState
+              icon="heart"
+              tint={2}
+              title={tab === 'mine' ? 'Aún no has enviado peticiones' : 'No hay peticiones activas'}
+              text="Comparte lo que necesitas y tu congregación orará contigo. Puedes hacerlo de forma anónima."
+              actionLabel="Nueva petición"
+              onAction={() => app.openSheet('prayer')}
+            />
           </Reveal>
         )}
 
