@@ -53,3 +53,4 @@ Conserva el diseño de la versión oficial (índigo, Bricolage + Figtree, pastel
 ## Cambio de paquete e Inicio (28 nov 2026)
 - Administrar: «Cambiar de paquete» muestra Vela, Antorcha, Faro y Sol con límite y precio; el actual va marcado y el recomendado (si se superó el límite) destacado. Cada uno abre WhatsApp con la solicitud ya escrita. Número destino en `src/lib/plans.ts` (`SOPORTE_WHATSAPP`).
 - Inicio: encabezados «Próximo evento» (con icono de calendario y tarjeta tintada) y «Comunicados» para no confundirlos.
+- Cambiar de paquete: selector «1 mes / 6 meses / 12 meses» (6 = 1 gratis, 12 = 2 gratis); los precios de las tarjetas y el mensaje de WhatsApp se ajustan al periodo elegido.
