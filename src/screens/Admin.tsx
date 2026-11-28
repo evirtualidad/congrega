@@ -37,7 +37,8 @@ export function AdminScreen({ onBack, goReview, goMembers, goGroups }: { onBack:
   const { top } = useInsets();
   const app = useApp();
   const fx = useScrollFx();
-  const u = app.usage;
+  const activos = app.members.filter((m) => m.status === 'active').length;
+  const sobrepasa = !!app.cong?.pack?.max && activos > app.cong.pack.max;
   const pending = app.pendingUsers.length + app.drafts.length + app.prayersPending.length + app.reportCount;
   const nGroups = app.groups.length;
 
@@ -93,16 +94,23 @@ export function AdminScreen({ onBack, goReview, goMembers, goGroups }: { onBack:
         </Card>
       </Reveal>
 
-      {app.isAdmin && app.cong?.plan === 'free' && (
+      {app.isAdmin && app.cong?.pack && (
         <Reveal index={5}>
           <Card style={{ gap: 16 }}>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-              <Txt v="h3">Uso del plan gratis</Txt>
-              <Badge label="Gratis" tone="neutral" />
+              <Txt v="h3">Tu paquete</Txt>
+              <Badge label={app.cong.pack.name} tone="accent" />
             </View>
-            <Meter label="Miembros activos" used={u.members} max={u.limits.members} tint={c.accent} />
-            <Meter label="Comunicados este mes" used={u.announcements} max={u.limits.announcements} tint={c.success} />
-            <Meter label="Peticiones este mes" used={u.prayers} max={u.limits.prayers} tint={c.flame} />
+            <Meter label="Miembros activos" used={activos} max={app.cong.pack.max ?? Math.max(activos, 1)} tint={c.accent} />
+            <Txt v="small" color="inkSoft">
+              {app.cong.pack.max ? `Hasta ${app.cong.pack.max} miembros` : 'Miembros sin límite'} · US$ {app.cong.pack.price}/mes
+              {app.cong.trial ? ' · en prueba' : ''}
+            </Txt>
+            {sobrepasa && (
+              <Txt v="small" color="danger">
+                Superas el límite de {app.cong.pack.name}. Nada se bloquea; para el siguiente pago te conviene un paquete mayor.
+              </Txt>
+            )}
           </Card>
         </Reveal>
       )}

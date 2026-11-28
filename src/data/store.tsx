@@ -466,6 +466,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
             planExpiresAt: c.plan === 'premium' && c.plan_vence_en ? new Date(c.plan_vence_en).getTime() : undefined,
             trial: !!c.en_prueba,
             blocked: !!c.bloqueada,
+            pack: c.paquete ? { key: c.paquete, name: c.paquete_nombre, max: c.paquete_max ?? null, price: Number(c.paquete_precio) } : undefined,
             limits: { members: c.limite_miembros, announcements: c.limite_comunicados, prayers: c.limite_peticiones },
           }
         : null;

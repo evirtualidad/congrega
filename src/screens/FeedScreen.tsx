@@ -36,7 +36,13 @@ export function FeedScreen({ goPrayers, goProfile, goReview, goGroups }: { goPra
     }
     return 'Suscripción activa';
   })();
-  const planNotice = (() => {
+  const activos = app.members.filter((m) => m.status === 'active').length;
+  const packNotice = (() => {
+    const pk = app.cong?.pack;
+    if (!app.isAdmin || !pk?.max || activos <= pk.max) return null;
+    return { urgent: false, title: `Superas el paquete ${pk.name}`, text: `Tienes ${activos} miembros activos y el paquete incluye hasta ${pk.max}. La app sigue funcionando; en tu próximo pago elige un paquete mayor.` };
+  })();
+  const planNotice0 = (() => {
     const cg = app.cong;
     if (!cg || !app.isAdmin || cg.plan !== 'premium' || !cg.planExpiresAt) return null;
     const left = cg.planExpiresAt - Date.now();
@@ -48,6 +54,7 @@ export function FeedScreen({ goPrayers, goProfile, goReview, goGroups }: { goPra
       return { urgent: d <= 2, title: d <= 1 ? 'Tu suscripción vence mañana' : `Tu suscripción vence ${when}`, text: 'Renuévala para no perder el acceso: si vence, la app se bloquea para toda la congregación.' };
     return null;
   })();
+  const planNotice = planNotice0 ?? packNotice;
 
   return (
     <View style={{ flex: 1 }}>
