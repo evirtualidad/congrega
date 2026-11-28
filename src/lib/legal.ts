@@ -108,8 +108,8 @@ export const LEGAL: Record<LegalKind, LegalDoc> = {
       {
         h: 'Planes',
         p: [
-          'Congrega ofrece un plan gratis con límites de miembros, comunicados y peticiones al mes, y un plan Premium con límites ampliados. El plan lo contrata la congregación con su administrador, fuera de la app. Los miembros nunca pagan dentro de Congrega.',
-          'Si el plan Premium vence y la congregación supera los límites del plan gratis, tras un periodo de gracia pasa a solo lectura: sus miembros pueden seguir leyendo pero no publicar ni aprobar hasta renovar el plan o bajar de los límites.',
+          'Toda congregación nueva tiene una prueba de 14 días con todas las funciones. Después, para seguir usando Congrega se requiere una suscripción mensual que contrata la congregación con su administrador, fuera de la app. Los miembros nunca pagan dentro de Congrega.',
+          'Los administradores reciben un aviso 3 días antes de que termine la prueba. Si la prueba o la suscripción vencen, la app se bloquea para toda la congregación hasta que se active o renueve la suscripción; el contenido se conserva y vuelve a estar disponible al hacerlo.',
         ],
       },
       {

@@ -15,6 +15,7 @@ import { AppProvider, useApp } from './src/data/store';
 import { AccessScreen } from './src/screens/AccessScreen';
 import { OnboardingScreen, ONBOARD_KEY, markOnboarded } from './src/screens/OnboardingScreen';
 import { PendingScreen } from './src/screens/PendingScreen';
+import { BlockedScreen } from './src/screens/BlockedScreen';
 import { ChangePasswordScreen } from './src/screens/ChangePasswordScreen';
 import { Main } from './src/screens/Main';
 import { Sheets } from './src/screens/Sheets';
@@ -91,6 +92,9 @@ function Shell() {
   } else if (app.mustChangePassword) {
     body = <ChangePasswordScreen />;
     phase = 'password';
+  } else if (app.me.status === 'active' && app.cong?.blocked) {
+    body = <BlockedScreen />;
+    phase = 'blocked';
   } else if (app.me.status !== 'active') {
     body = <PendingScreen />;
     phase = 'pending';

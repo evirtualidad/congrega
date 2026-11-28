@@ -27,22 +27,14 @@ export function FeedScreen({ goPrayers, goProfile, goReview, goGroups }: { goPra
   const praying = app.prayersApproved.reduce((s, p) => s + p.prayingCount, 0);
   const planNotice = (() => {
     const cg = app.cong;
-    if (!cg) return null;
-    const lim = cg.limits.members;
-    const daysTo = (t: number) => Math.max(0, Math.ceil((t - Date.now()) / 86400000));
-    if (cg.readOnly && app.isMod)
-      return app.isAdmin
-        ? { urgent: true, title: 'Tu congregación está en solo lectura', text: `El plan Premium venció y superas los ${lim} miembros del plan gratis. Renueva el plan o baja a ${lim} miembros activos para volver a publicar y aprobar.` }
-        : { urgent: true, title: 'Solo lectura', text: 'El plan de la congregación venció. Habla con tu administrador para poder publicar de nuevo.' };
-    if (!app.isAdmin) return null;
-    if (cg.plan === 'free' && cg.graceUntil && cg.graceUntil > Date.now() && app.usage.members > lim) {
-      const d = daysTo(cg.graceUntil);
-      return { urgent: d <= 2, title: d <= 1 ? 'Tu gracia termina mañana' : `Te quedan ${d} días de gracia`, text: `Tu plan Premium venció. Renueva antes de que termine la gracia; después la congregación pasará a solo lectura (superas los ${lim} miembros del plan gratis).` };
-    }
-    if (cg.plan === 'premium' && cg.planExpiresAt && cg.planExpiresAt - Date.now() <= 5 * 86400000) {
-      const d = daysTo(cg.planExpiresAt);
-      return { urgent: d <= 2, title: d <= 1 ? 'Tu plan Premium vence mañana' : `Tu plan Premium vence en ${d} días`, text: 'Renuévalo para mantener los límites ampliados. Si vence tendrás 10 días de gracia antes de que apliquen los límites del plan gratis.' };
-    }
+    if (!cg || !app.isAdmin || cg.plan !== 'premium' || !cg.planExpiresAt) return null;
+    const left = cg.planExpiresAt - Date.now();
+    const d = Math.max(0, Math.ceil(left / 86400000));
+    const when = d <= 1 ? 'mañana' : `en ${d} días`;
+    if (cg.trial && left <= 3 * 86400000)
+      return { urgent: d <= 1, title: d <= 1 ? 'Tu prueba termina mañana' : `Tu prueba termina en ${d} días`, text: 'Suscríbete al plan mensual para seguir usando Congrega. Si la prueba termina, la app se bloquea para toda la congregación hasta que se active la suscripción.' };
+    if (!cg.trial && left <= 5 * 86400000)
+      return { urgent: d <= 2, title: d <= 1 ? 'Tu suscripción vence mañana' : `Tu suscripción vence ${when}`, text: 'Renuévala para no perder el acceso: si vence, la app se bloquea para toda la congregación.' };
     return null;
   })();
 

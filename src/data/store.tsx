@@ -457,13 +457,14 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         ? {
             id: c.id, name: c.nombre, city: c.ciudad ?? '', code: c.codigo, plan: c.plan === 'premium' ? 'premium' : 'free',
             planExpiresAt: c.plan === 'premium' && c.plan_vence_en ? new Date(c.plan_vence_en).getTime() : undefined,
-            graceUntil: c.plan !== 'premium' && c.gracia_hasta ? new Date(c.gracia_hasta).getTime() : undefined,
-            readOnly: !!c.solo_lectura,
+            trial: !!c.en_prueba,
+            blocked: !!c.bloqueada,
             limits: { members: c.limite_miembros, announcements: c.limite_comunicados, prayers: c.limite_peticiones },
           }
         : null;
       setMe(user);
       if (congregation) setCong(congregation);
+      if (congregation?.blocked) return; // sin suscripción: no hay nada que cargar hasta que se renueve
 
       if (user.status !== 'active') return;
       if (wasPending) showToast({ kind: 'push', title: 'Congrega', message: `${congregation?.name ?? 'Tu congregación'} aprobó tu acceso. Ya puedes entrar.` });
