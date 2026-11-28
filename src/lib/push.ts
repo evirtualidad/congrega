@@ -77,11 +77,23 @@ export async function clearPush(userId: string) {
   }
 }
 
-/** Avisa a la app cuando llega o se toca una notificación (para refrescar datos) y cuando FCM renueva el token. */
-export function listenPush(userId: string, onEvent: () => void) {
+let lastTapId: string | null = null;
+
+/**
+ * Avisa a la app cuando llega o se toca una notificación (para refrescar datos) y cuando FCM renueva el token.
+ * Al tocarla entrega también su `data` (tipo e id) para que la app abra el sitio correcto, incluso si estaba cerrada.
+ */
+export function listenPush(userId: string, onEvent: (tap?: { tipo?: string; id?: string }) => void) {
   if (!pushSupported()) return () => {};
-  const a = Notifications.addNotificationReceivedListener(onEvent);
-  const b = Notifications.addNotificationResponseReceivedListener(onEvent);
+  const handleTap = (r: Notifications.NotificationResponse | null) => {
+    if (!r || r.notification.request.identifier === lastTapId) return;
+    lastTapId = r.notification.request.identifier;
+    const d = (r.notification.request.content.data ?? {}) as { tipo?: string; id?: string };
+    onEvent({ tipo: d.tipo, id: d.id });
+  };
+  const a = Notifications.addNotificationReceivedListener(() => onEvent());
+  const b = Notifications.addNotificationResponseReceivedListener(handleTap);
+  void Notifications.getLastNotificationResponseAsync().then(handleTap).catch(() => {});
   const c = Notifications.addPushTokenListener((t) => {
     if (Platform.OS === 'android' && typeof t.data === 'string') void saveToken(userId, t.data);
   });
