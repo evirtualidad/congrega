@@ -10,6 +10,7 @@ export interface Congregation {
   planExpiresAt?: number; // vencimiento del premium (ms); sin valor = no vence
   trial?: boolean; // prueba de 14 días (todavía sin suscripción pagada)
   blocked?: boolean; // sin suscripción vigente (prueba o pago vencidos): la app queda bloqueada
+  pack?: { key: string; name: string; max: number | null; price: number }; // paquete (Vela, Antorcha, Faro, Sol)
   limits: { members: number; announcements: number; prayers: number };
 }
 

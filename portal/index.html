@@ -274,7 +274,7 @@ const SUPABASE_KEY = 'sb_publishable_jlFt1IdNJINQYh0GgM6bmQ_yxHxSW69';
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: true, autoRefreshToken: true } });
 
 const $app = document.getElementById('app');
-const S = { cong: [], pagos: [], view: 'dash', filter: 'all', q: '', sel: null, admins: [], mes: null, email: '' };
+const S = { cong: [], pagos: [], paquetes: [], view: 'dash', filter: 'all', q: '', sel: null, admins: [], mes: null, email: '' };
 const DAY = 86400000;
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const fmtDate = (d) => (d ? new Date(/^\d{4}-\d{2}-\d{2}$/.test(d) ? d + 'T12:00:00' : d).toLocaleDateString('es', { day: 'numeric', month: 'short', year: 'numeric' }) : '—');
@@ -377,15 +377,20 @@ function renderLogin(error = '') {
   };
 }
 async function loadAll() {
-  const [r, p] = await Promise.all([
+  const [r, p, k] = await Promise.all([
     sb.rpc('portal_resumen'),
     sb.from('pagos').select('*').order('fecha_pago', { ascending: false }).order('creado_en', { ascending: false }),
+    sb.from('paquetes').select('*').order('orden'),
   ]);
   if (r.error) throw r.error;
+  if (k.error) throw k.error;
+  S.paquetes = k.data ?? [];
   if (p.error) throw p.error;
   S.cong = r.data ?? [];
   S.pagos = p.data ?? [];
 }
+const paq = (k) => S.paquetes.find((x) => x.clave === k);
+const over = (c) => !!paq(c.paquete)?.miembros_max && c.miembros > paq(c.paquete).miembros_max;
 async function reload() { await loadAll(); render(); }
 
 /* ───────── datos derivados ───────── */
@@ -753,24 +758,28 @@ function renderPanel() {
     <section class="sec"><div class="box"><div class="kv">
       <div><label>Estado</label><div class="v"><span class="st ${s}" style="justify-self:auto">${ST[s]}</span></div></div>
       <div><label>${c.plan === 'premium' ? 'Vencimiento' : 'Gracia hasta'}</label><div class="v">${c.plan === 'premium' ? (c.plan_vence_en ? `${fmtDate(c.plan_vence_en)} (${Math.max(0, daysLeft(c.plan_vence_en))} d)` : 'Sin vencimiento') : c.gracia_hasta ? fmtDate(c.gracia_hasta) : '—'}</div></div>
+      <div><label>Paquete</label><div class="v">${esc(paq(c.paquete)?.nombre ?? c.paquete)}${paq(c.paquete)?.miembros_max ? ` <span class="mut">(hasta ${paq(c.paquete).miembros_max})</span>` : ''}${over(c) ? ` <span class="mut" style="color:var(--bad,#c0392b)">· supera el límite, sugerido ${esc(paq(c.paquete_sugerido)?.nombre ?? '')}</span>` : ''}</div></div>
       <div><label>Miembros activos</label><div class="v num">${c.miembros}${free ? ' / ' + c.limite_miembros : ''}${c.pendientes ? ` <span class="mut">(+${c.pendientes} pendientes)</span>` : ''}</div></div>
       <div><label>Este mes</label><div class="v num">${c.comunicados_mes}${free ? '/' + c.limite_comunicados : ''} comunicados · ${c.peticiones_mes}${free ? '/' + c.limite_peticiones : ''} peticiones</div></div>
     </div></div></section>
 
     ${c.solo_lectura ? `<section class="sec"><div class="lock"><b>Bloqueada.</b> <span class="mut">${c.en_prueba ? 'La prueba de 14 días terminó' : 'La suscripción venció'} y nadie puede entrar a la app. Se desbloquea al registrar un pago.</span></div></section>` : ''}
 
-    <section class="sec"><h3>Cobrar</h3><div class="box"><p class="mut">Mensaje listo para enviar por WhatsApp.</p><div class="acts" style="margin-top:10px"><button class="btn s sm" id="rc">Copiar recordatorio</button></div></div></section>
+    <section class="sec"><h3>Cobrar</h3><div class="box"><p class="mut">Mensaje listo para enviar por WhatsApp.</p><div class="acts" style="margin-top:10px"><button class="btn s sm" id="rc">Copiar recordatorio</button></div>
+      <p class="mut" style="margin-top:14px">Enlace de pago de PayPal · ${esc(paq(over(c) ? c.paquete_sugerido : c.paquete)?.nombre ?? '')}</p>
+      <div class="acts" style="margin-top:8px"><button class="btn s sm" data-link="1m">1 mes</button><button class="btn s sm" data-link="6m">6 meses</button><button class="btn s sm" data-link="12m">12 meses</button></div></div></section>
 
     <section class="sec"><h3>Registrar pago</h3>
       <form id="pf" class="box f">
+        <div class="wide"><label for="p0">Paquete</label><select class="in" id="p0">${S.paquetes.map((k) => `<option value="${k.clave}" ${k.clave === (over(c) ? c.paquete_sugerido : c.paquete) ? 'selected' : ''}>${esc(k.nombre)} · ${k.miembros_max ? 'hasta ' + k.miembros_max : 'sin límite'} · US$ ${Number(k.precio_usd)}/mes</option>`).join('')}</select></div>
         <div><label for="p1">Monto</label><input id="p1" type="number" step="0.01" min="0.01" required inputmode="decimal"></div>
-        <div><label for="p2">Moneda</label><input id="p2" type="text" value="${esc(pays[0]?.moneda ?? mainCurrency())}" maxlength="4" style="text-transform:uppercase" required></div>
+        <div><label for="p2">Moneda</label><input id="p2" type="text" value="USD" maxlength="4" style="text-transform:uppercase" required></div>
         <div><label for="p3">Periodo</label><select class="in" id="p3"><option value="1">1 mes</option><option value="3">3 meses</option><option value="6">6 meses</option><option value="12">12 meses</option></select></div>
         <div><label for="p4">Fecha del pago</label><input id="p4" type="date" value="${todayInput()}" required></div>
         <div><label for="p5">Método</label><select class="in" id="p5">${['Transferencia', 'Depósito', 'Tarjeta / PayPal', 'Efectivo', 'Otro'].map((x) => `<option ${pays[0]?.metodo === x ? 'selected' : ''}>${x}</option>`).join('')}</select></div>
         <div><label for="p6">Referencia</label><input id="p6" type="text" maxlength="60" placeholder="N.º de transferencia"></div>
         <div class="wide"><label for="p7">Nota (opcional)</label><input id="p7" type="text" maxlength="120"></div>
-        <div class="wide mut">${c.plan === 'premium' && c.plan_vence_en && daysLeft(c.plan_vence_en) > 0 ? 'El periodo se suma al final del actual.' : 'El plan premium empieza hoy y dura el periodo elegido.'}</div>
+        <div class="wide mut">Al elegir 6 meses pagan 5 y con 12 meses pagan 10 (monto editable). ${c.plan === 'premium' && c.plan_vence_en && daysLeft(c.plan_vence_en) > 0 ? 'El periodo se suma al final del actual.' : 'El plan premium empieza hoy y dura el periodo elegido.'}</div>
         <div class="wide acts" style="margin-top:0"><button class="btn" id="pb">Registrar y activar premium</button></div>
       </form></section>
 
@@ -803,6 +812,12 @@ function renderPanel() {
   document.getElementById('sc').onclick = closePanel;
   document.getElementById('cx').onclick = closePanel;
   document.getElementById('cc').onclick = () => copy(c.codigo, 'Código copiado.');
+  layer.querySelectorAll('[data-link]').forEach((bt) => (bt.onclick = () => {
+    const k = paq(over(c) ? c.paquete_sugerido : c.paquete), n = bt.dataset.link, url = k?.['enlace_' + n];
+    if (!url) return toast('Ese enlace no está configurado.', true);
+    const meses = n === '1m' ? '1 mes' : n === '6m' ? '6 meses (pagas 5)' : '12 meses (pagas 10)';
+    copy(`Hola${c.admin_nombre ? ' ' + c.admin_nombre.split(' ')[0] : ''}, este es el enlace para pagar Congrega · paquete ${k.nombre} · ${meses}: ${url}\nCuando pagues, avísame y activo tu suscripción.`, 'Enlace copiado.');
+  }));
   document.getElementById('rc').onclick = () => {
     const quien = c.admin_nombre ? c.admin_nombre.split(' ')[0] : 'hola';
     let t;
@@ -812,12 +827,20 @@ function renderPanel() {
     else t = `Hola ${quien}, ¿te gustaría activar el plan Premium para ${c.nombre} en Congrega? Con él no tienen límite de miembros, comunicados ni peticiones. Con gusto te cuento cómo funciona.`;
     copy(t, 'Recordatorio copiado.');
   };
+  const calc = () => {
+    const k = paq(document.getElementById('p0').value), m = Number(document.getElementById('p3').value);
+    const pagados = m === 12 ? 10 : m === 6 ? 5 : m; // 6 meses = 1 gratis, 12 = 2 gratis
+    if (k) { document.getElementById('p1').value = (Number(k.precio_usd) * pagados).toFixed(2); document.getElementById('p2').value = 'USD'; }
+  };
+  document.getElementById('p0').onchange = calc;
+  document.getElementById('p3').onchange = calc;
+  calc();
   document.getElementById('pf').onsubmit = async (ev) => {
     ev.preventDefault();
     const v = (i) => document.getElementById(i).value, b = document.getElementById('pb');
     b.disabled = true; b.textContent = 'Guardando…';
     const { data, error } = await sb.rpc('portal_registrar_pago', {
-      p_cong: c.id, p_monto: Number(v('p1')), p_moneda: v('p2'), p_metodo: v('p5'), p_referencia: v('p6'), p_nota: v('p7'), p_meses: Number(v('p3')), p_fecha: v('p4'),
+      p_cong: c.id, p_monto: Number(v('p1')), p_moneda: v('p2'), p_metodo: v('p5'), p_referencia: v('p6'), p_nota: v('p7'), p_meses: Number(v('p3')), p_fecha: v('p4'), p_paquete: v('p0'),
     });
     if (error) { b.disabled = false; b.textContent = 'Registrar y activar premium'; return toast(friendly(error), true); }
     toast(`Premium activo hasta ${fmtDate(data)}.`); await reload();

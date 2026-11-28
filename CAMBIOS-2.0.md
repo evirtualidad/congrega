@@ -41,3 +41,11 @@ Conserva el diseño de la versión oficial (índigo, Bricolage + Figtree, pastel
 - Estados vacíos con círculo de color, icono y botón de acción (Inicio, Calendario, Peticiones, Grupos).
 - Esqueletos de carga en Inicio mientras llegan los comunicados (ya no parpadea «Aún no hay comunicados»).
 - Deslizar hacia abajo para actualizar en Inicio, Calendario, Peticiones y Grupos.
+
+## Paquetes (28 nov 2026)
+- Cuatro paquetes por tamaño, con todas las funciones en todos: **Vela** (hasta 50 miembros, US$ 8/mes), **Antorcha** (hasta 150, US$ 15), **Faro** (hasta 400, US$ 30) y **Sol** (más de 400, desde US$ 50). Prepago: 6 meses pagan 5, 12 meses pagan 10.
+- Excederse del límite nunca bloquea: se avisa al administrador (Inicio y Administrar) y el portal sugiere el paquete adecuado.
+- Administrar: tarjeta «Tu paquete» con medidor de miembros, precio y estado (reemplaza el uso del plan gratis).
+- Portal: selector de paquete al registrar un pago (monto automático en USD, editable), paquete visible en la ficha y aviso si se supera.
+- Migración: `20261128_paquetes.sql` (ya aplicada). Nuevas congregaciones empiezan en Vela.
+- Portal: botones «1 mes / 6 meses / 12 meses» copian un mensaje con el enlace de pago de PayPal del paquete. Migración `20261128_enlaces_paypal.sql` (aplicada).
