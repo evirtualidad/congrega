@@ -30,3 +30,9 @@ Conserva el diseño de la versión oficial (índigo, Bricolage + Figtree, pastel
 - Registrar un pago en el portal desbloquea y arranca la suscripción; la prueba restante no se suma.
 - `registrar` rechaza altas en congregaciones sin suscripción. Portal y textos legales actualizados.
 - Migración: `20261127_prueba_14_dias.sql` (ya aplicada).
+
+## Organización (28 nov 2026)
+- Inicio: guía «Pon en marcha tu congregación» para el administrador (invitar, primer comunicado, evento, grupo); desaparece al completarla. Tarjeta «Próximo evento» con «Asistiré».
+- Administrar: «Invitar por WhatsApp» y «Copiar» el código de invitación.
+- Detalle del comunicado: «Leído por X de Y» (líderes y administradores).
+- Perfil: «Mi cuenta» reúne contraseña, apariencia, bloqueados y cerrar sesión.

@@ -5,6 +5,7 @@ import { Avatar } from '../ui/Cards';
 import { Card, Fab, TAB_SPACE, useInsets } from '../ui/Chrome';
 import { PostCard, PostHeader, Stat } from '../ui/Post';
 import { Icon, IconName } from '../ui/Icon';
+import { NextEvent, StartGuide } from '../ui/HomeCards';
 import { Badge, IconButton, SectionLabel } from '../ui/Controls';
 import { ExpiryTag } from '../ui/Expiry';
 import { useAnnMenu } from './menus';
@@ -136,12 +137,25 @@ export function FeedScreen({ goPrayers, goProfile, goReview, goGroups }: { goPra
           </Animated.View>
         </Reveal>
 
+        {/* Guía de inicio (solo administrador, hasta completarla) */}
+        {app.isAdmin ? (
+          <Reveal index={2} style={{ paddingHorizontal: 20, paddingTop: 20 }}>
+            <StartGuide />
+          </Reveal>
+        ) : null}
+
         {/* Resumen: una fila compacta, sin desplazamiento */}
         <Reveal index={2} style={{ flexDirection: 'row', gap: 10, paddingHorizontal: 20, paddingTop: 20, paddingBottom: 22 }}>
           <Tile tint={0} icon="book" n={app.published.length} label="Comunicados" />
           <Tile tint={2} icon="heart" n={app.prayersApproved.length} label="Peticiones activas" onPress={goPrayers} />
           {(app.groups.length > 0 || app.isAdmin) && <Tile tint={4} icon="users" n={app.groups.length} label="Grupos" onPress={goGroups} />}
         </Reveal>
+
+        {app.eventsUpcoming.length > 0 ? (
+          <Reveal index={3} style={{ paddingHorizontal: 20, paddingBottom: 22 }}>
+            <NextEvent />
+          </Reveal>
+        ) : null}
 
         <View style={{ paddingHorizontal: 20, gap: 18 }}>
           {app.published.length === 0 && (

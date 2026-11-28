@@ -2,10 +2,10 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, Linking, View } from 'react-native';
 import Constants from 'expo-constants';
 import { Avatar } from '../ui/Cards';
-import { Badge, IconButton } from '../ui/Controls';
+import { Badge } from '../ui/Controls';
 import { Card, TAB_SPACE, useInsets } from '../ui/Chrome';
 import { Txt } from '../ui/Txt';
-import { Icon } from '../ui/Icon';
+import { Icon, IconName } from '../ui/Icon';
 import { Press, Pop, Reveal, smooth } from '../ui/Motion';
 import { LegalModal } from './LegalModal';
 import { SOPORTE_EMAIL } from '../lib/legal';
@@ -37,7 +37,7 @@ export function Meter({ label, used, max, tint }: { label: string; used: number;
   );
 }
 
-function Row({ icon, label, hint, onPress }: { icon: 'mail' | 'shield' | 'file' | 'ban' | 'lock'; label: string; hint?: string; onPress: () => void }) {
+function Row({ icon, label, hint, onPress }: { icon: IconName; label: string; hint?: string; onPress: () => void }) {
   const { c } = useTheme();
   return (
     <Press onPress={onPress} accessibilityRole="button" accessibilityLabel={label} scaleTo={0.98} style={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 10 }}>
@@ -112,10 +112,6 @@ export function ProfileScreen({ goAdmin }: { goAdmin?: () => void }) {
 
   return (
     <Animated.ScrollView contentContainerStyle={{ paddingTop: top + 14, paddingBottom: TAB_SPACE + 40, paddingHorizontal: 20, gap: 18 }} showsVerticalScrollIndicator={false}>
-      <View style={{ flexDirection: 'row', justifyContent: 'flex-end', gap: 10 }}>
-        <IconButton icon="logout" label="Cerrar sesión" size={42} danger onPress={askLogout} />
-        <IconButton icon={dark ? 'moon' : 'sun'} label="Cambiar apariencia" size={42} onPress={openTheme} />
-      </View>
       <Reveal index={0} style={{ alignItems: 'center', gap: 10, paddingTop: 0 }}>
         <Pop>
           <Avatar name={me.name} size={92} />
@@ -170,9 +166,12 @@ export function ProfileScreen({ goAdmin }: { goAdmin?: () => void }) {
       <Reveal index={3}>
         <Card style={{ gap: 2 }}>
           <Txt v="h3" style={{ marginBottom: 6 }}>
-            Seguridad
+            Mi cuenta
           </Txt>
           <Row icon="lock" label="Cambiar mi contraseña" onPress={() => app.openSheet('password')} />
+          <Row icon={dark ? 'moon' : 'sun'} label="Apariencia" hint={mode === 'auto' ? 'Según el sistema' : mode === 'dark' ? 'Oscuro' : 'Claro'} onPress={openTheme} />
+          {app.blockedIds.length > 0 && <Row icon="ban" label="Usuarios bloqueados" hint={`${app.blockedIds.length} ${app.blockedIds.length === 1 ? 'persona' : 'personas'}`} onPress={openBlocked} />}
+          <Row icon="logout" label="Cerrar sesión" onPress={askLogout} />
         </Card>
       </Reveal>
 
@@ -184,7 +183,6 @@ export function ProfileScreen({ goAdmin }: { goAdmin?: () => void }) {
           <Row icon="mail" label="Ayuda y contacto" hint={SOPORTE_EMAIL} onPress={() => void Linking.openURL(`mailto:${SOPORTE_EMAIL}?subject=${encodeURIComponent('Ayuda con Congrega')}`)} />
           <Row icon="shield" label="Política de privacidad" onPress={() => setLegal('privacy')} />
           <Row icon="file" label="Términos de uso" onPress={() => setLegal('terms')} />
-          {app.blockedIds.length > 0 && <Row icon="ban" label="Usuarios bloqueados" hint={`${app.blockedIds.length} ${app.blockedIds.length === 1 ? 'persona' : 'personas'}`} onPress={openBlocked} />}
         </Card>
       </Reveal>
 

@@ -5,7 +5,7 @@ import { Avatar } from './Cards';
 import { ImageCarousel } from './Carousel';
 import { Icon } from './Icon';
 import { Txt } from './Txt';
-import { useTheme } from '../theme';
+import { R, useTheme } from '../theme';
 import { useApp } from '../data/store';
 import { eventDayLabel, fmtDayLong, fmtTime, timeAgo } from '../data/format';
 import { ROLE_LABEL, eventEnd } from '../data/types';
@@ -79,6 +79,33 @@ function AnnouncementDetail({ id }: { id: string }) {
         <Stat icon="heart" count={a.likeCount} on={liked} onColor={c.danger} label={liked ? 'Quitar me gusta' : 'Me gusta'} onPress={() => app.toggleLike(a.id)} />
         <Stat icon="eye" count={a.readCount} on={read} onColor={c.success} label="Personas que lo vieron" />
       </View>
+      {app.isMod && <Reach readCount={a.readCount} total={a.groupId ? (app.findGroup(a.groupId)?.members.length ?? 0) : app.members.filter((m) => m.status === 'active').length} scope={a.groupId ? 'del grupo' : 'de la congregación'} />}
+    </View>
+  );
+}
+
+/** Alcance del comunicado para líderes y administradores: cuántos de los que deberían verlo ya lo vieron. */
+function Reach({ readCount, total, scope }: { readCount: number; total: number; scope: string }) {
+  const { c } = useTheme();
+  if (total <= 0) return null;
+  const n = Math.min(readCount, total);
+  const pct = Math.round((n / total) * 100);
+  return (
+    <View style={{ gap: 8, padding: 14, borderRadius: R.card, backgroundColor: c.surfaceAlt }}>
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+        <Txt v="smallS">
+          Leído por {n} de {total}
+        </Txt>
+        <Txt v="smallS" color="inkSoft">
+          {pct}%
+        </Txt>
+      </View>
+      <View style={{ height: 8, borderRadius: 4, backgroundColor: c.surface, overflow: 'hidden' }}>
+        <View style={{ width: `${pct}%`, height: '100%', borderRadius: 4, backgroundColor: c.success }} />
+      </View>
+      <Txt v="tiny" color="inkSoft">
+        Miembros activos {scope}. Solo lo ven líderes y administradores.
+      </Txt>
     </View>
   );
 }

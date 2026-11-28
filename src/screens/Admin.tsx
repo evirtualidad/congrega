@@ -1,6 +1,7 @@
 import React from 'react';
 import { Animated, View } from 'react-native';
-import { Badge, IconButton } from '../ui/Controls';
+import { Badge, Button, IconButton } from '../ui/Controls';
+import { copyCode, inviteWhatsApp } from '../lib/invite';
 import { Card, TAB_SPACE, useInsets } from '../ui/Chrome';
 import { Icon, IconName } from '../ui/Icon';
 import { Press, Reveal, useScrollFx } from '../ui/Motion';
@@ -74,19 +75,20 @@ export function AdminScreen({ onBack, goReview, goMembers, goGroups }: { onBack:
       )}
 
       <Reveal index={4}>
-        <Card tint={0} style={{ borderRadius: R.tile }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
-            <View>
-              <Txt v="tiny" color="inkSoft">
-                Código de invitación
-              </Txt>
-              <Txt v="title" style={{ letterSpacing: 4 }}>
-                {app.cong?.code}
-              </Txt>
-            </View>
-            <Txt v="tiny" color="inkSoft" style={{ maxWidth: 130 }} align="right">
-              Compártelo con quien quieras invitar
+        <Card tint={0} style={{ borderRadius: R.tile, gap: 14 }}>
+          <View>
+            <Txt v="tiny" color="inkSoft">
+              Código de invitación
             </Txt>
+            <Txt v="title" style={{ letterSpacing: 4 }}>
+              {app.cong?.code}
+            </Txt>
+          </View>
+          <View style={{ flexDirection: 'row', gap: 10 }}>
+            <View style={{ flex: 1 }}>
+              <Button label="Invitar por WhatsApp" icon="send" small onPress={() => app.cong && inviteWhatsApp(app.cong.name, app.cong.code)} />
+            </View>
+            <Button label="Copiar" icon="copy" variant="soft" small onPress={() => app.cong && void copyCode(app.cong.code).then(() => app.showToast({ kind: 'success', message: 'Código copiado.' }))} />
           </View>
         </Card>
       </Reveal>
