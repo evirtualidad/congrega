@@ -1,8 +1,8 @@
 import { Linking } from 'react-native';
 
 /** Número de WhatsApp (solo dígitos, con código de país) que recibe las solicitudes de cambio de paquete.
- *  Vacío = WhatsApp deja elegir el contacto. */
-export const SOPORTE_WHATSAPP = '';
+ *  Honduras (504). */
+export const SOPORTE_WHATSAPP = '50433952666';
 
 export type Pack = { clave: string; nombre: string; miembros_max: number | null; precio_usd: number };
 
