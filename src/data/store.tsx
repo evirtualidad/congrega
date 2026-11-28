@@ -349,6 +349,9 @@ type AppCtx = {
   toast: ToastData | null;
   showToast: (t: Omit<ToastData, 'id'>) => void;
   dismissToast: () => void;
+  /** Notificación tocada que pide abrir algo (hoy: un grupo). La pantalla principal la consume y la limpia. */
+  pushTap: { tipo: 'grupo'; id: string } | null;
+  clearPushTap: () => void;
   sheet: SheetKind;
   sheetId: string | null;
   openSheet: (s: SheetKind, id?: string, groupId?: string | null) => void;
@@ -387,6 +390,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [reports, setReports] = useState<Report[]>([]);
   const [usageRaw, setUsageRaw] = useState(EMPTY_USAGE);
   const [toast, setToast] = useState<ToastData | null>(null);
+  const [pushTap, setPushTap] = useState<{ tipo: 'grupo'; id: string } | null>(null);
   const [sheet, setSheet] = useState<SheetKind>(null);
   const [sheetId, setSheetId] = useState<string | null>(null);
   const [dialog, setDialog] = useState<DialogData | null>(null);
@@ -457,13 +461,14 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         ? {
             id: c.id, name: c.nombre, city: c.ciudad ?? '', code: c.codigo, plan: c.plan === 'premium' ? 'premium' : 'free',
             planExpiresAt: c.plan === 'premium' && c.plan_vence_en ? new Date(c.plan_vence_en).getTime() : undefined,
-            graceUntil: c.plan !== 'premium' && c.gracia_hasta ? new Date(c.gracia_hasta).getTime() : undefined,
-            readOnly: !!c.solo_lectura,
+            trial: !!c.en_prueba,
+            blocked: !!c.bloqueada,
             limits: { members: c.limite_miembros, announcements: c.limite_comunicados, prayers: c.limite_peticiones },
           }
         : null;
       setMe(user);
       if (congregation) setCong(congregation);
+      if (congregation?.blocked) return; // sin suscripción: no hay nada que cargar hasta que se renueve
 
       if (user.status !== 'active') return;
       if (wasPending) showToast({ kind: 'push', title: 'Congrega', message: `${congregation?.name ?? 'Tu congregación'} aprobó tu acceso. Ya puedes entrar.` });
@@ -576,7 +581,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (!userId) return;
     void registerForPush(userId);
-    return listenPush(userId, () => void refresh());
+    return listenPush(userId, (tap) => {
+      void refresh();
+      if (tap?.tipo === 'grupo' && tap.id) setPushTap({ tipo: 'grupo', id: tap.id });
+    });
   }, [userId, refresh]);
 
   const isMod = me?.role === 'admin' || me?.role === 'leader';
@@ -1263,6 +1271,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     toast,
     showToast,
     dismissToast: () => setToast(null),
+    pushTap,
+    clearPushTap: () => setPushTap(null),
     sheet,
     sheetId,
     openSheet: (s, id, groupId) => {

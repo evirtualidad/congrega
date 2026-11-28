@@ -37,11 +37,13 @@ Deno.serve(async (req) => {
   const { data: permitido } = await admin.rpc('codigo_permitido', { p_clave: clave });
   if (permitido === false) return json({ error: 'Demasiados intentos. Espera unos minutos e inténtalo de nuevo.' }, 429);
 
-  const { data: cong } = await admin.from('congregaciones').select('id, codigo').eq('codigo', codigo).eq('activa', true).maybeSingle();
+  const { data: cong } = await admin.from('congregaciones').select('id, codigo, plan').eq('codigo', codigo).eq('activa', true).maybeSingle();
   if (!cong) {
     await admin.rpc('codigo_fallo', { p_clave: clave });
     return json({ error: 'No encontramos esa congregación. Revisa el código con tu líder.' }, 404);
   }
+
+  if (cong.plan === 'gratis') return json({ error: 'Esta congregación no tiene una suscripción activa por ahora. Habla con tu administrador.' }, 403);
 
   const { data: dup } = await admin.from('perfiles').select('id').eq('congregacion_id', cong.id).eq('telefono', telefono).neq('estado', 'eliminado').maybeSingle();
   if (dup) return json({ error: 'Ese teléfono ya está registrado. Prueba con Ingresar.' }, 409);

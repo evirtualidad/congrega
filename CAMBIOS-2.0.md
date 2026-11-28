@@ -22,3 +22,11 @@ Conserva el diseño de la versión oficial (índigo, Bricolage + Figtree, pastel
 - Contraseña temporal: al restablecerla (Miembros o portal del dueño), el servidor marca `app_metadata.clave_temporal`; al ingresar con ella la app muestra `ChangePasswordScreen` y no deja avanzar hasta crear una contraseña propia (`changePassword` → `clave_cambiada()`).
 - Perfil → Seguridad → "Cambiar mi contraseña" (pide la actual y la nueva dos veces).
 - Contraseña temporal: el cuadro ahora muestra la clave seleccionable con botones "Copiar contraseña" y "Enviar por WhatsApp" (usa `expo-clipboard`, módulo nativo nuevo: requiere un build nuevo).
+
+## Prueba de 14 días y suscripción mensual (27 nov 2026)
+- Toda congregación nueva nace en premium con vencimiento a 14 días (`en_prueba = true`).
+- 3 días antes de terminar la prueba (5 si es una suscripción pagada) los administradores reciben un push y un aviso en Inicio.
+- Al vencer, la app se bloquea por completo para toda la congregación (pantalla «Tu prueba terminó»); ya no existen el plan gratis, la gracia de 10 días ni el modo solo lectura. El contenido se conserva.
+- Registrar un pago en el portal desbloquea y arranca la suscripción; la prueba restante no se suma.
+- `registrar` rechaza altas en congregaciones sin suscripción. Portal y textos legales actualizados.
+- Migración: `20261127_prueba_14_dias.sql` (ya aplicada).

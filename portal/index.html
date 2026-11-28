@@ -169,6 +169,7 @@ button.tr:hover{background:var(--card2)}
 .st.premium{background:var(--card2)}
 .st.premium::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--acc)}
 .st.gratis{color:var(--mut);border-color:var(--line)}
+.st.prueba{background:var(--card2);border-style:dashed}
 .st.gracia{background-image:repeating-linear-gradient(135deg,var(--hatch) 0 1px,transparent 1px 4px);background-color:var(--card2)}
 .st.lectura{background:var(--inv);color:var(--inv-fg);border-color:var(--inv)}
 .st.off{border-style:dashed;color:var(--mut)}
@@ -391,6 +392,7 @@ async function reload() { await loadAll(); render(); }
 const state = (c) => {
   if (!c.activa) return 'off';
   if (c.solo_lectura) return 'lectura';
+  if (c.plan === 'premium' && c.en_prueba) return 'prueba';
   if (enGracia(c)) return 'gracia';
   if (c.plan === 'premium') return 'premium';
   return 'gratis';
@@ -562,7 +564,7 @@ function gauge(p) {
 
 /* ───────── congregaciones ───────── */
 function filterSelect() {
-  const o = [['all', 'Todas'], ['premium', 'Premium'], ['gratis', 'Gratis'], ['porvencer', 'Por vencer'], ['excedidas', 'Excedidas'], ['off', 'Suspendidas']];
+  const o = [['all', 'Todas'], ['premium', 'Premium'], ['gratis', 'Sin suscripción'], ['porvencer', 'Por vencer'], ['excedidas', 'Bloqueadas'], ['off', 'Suspendidas']];
   return `<select class="sel" id="flt" aria-label="Filtrar">${o.map(([v, l]) => `<option value="${v}" ${S.filter === v ? 'selected' : ''}>${l}</option>`).join('')}</select>`;
 }
 function filtered() {
@@ -581,18 +583,18 @@ function filtered() {
   return l;
 }
 function venceCell(c) {
-  if (c.solo_lectura) return `<b>Sin publicar</b><span class="mut"> · desde ${fmtDate(c.gracia_hasta)}</span>`;
+  if (c.solo_lectura) return `<b>Bloqueada</b><span class="mut"> · sin suscripción desde ${fmtDate(c.plan_vence_en)}</span>`;
   if (enGracia(c)) { const d = daysLeft(c.gracia_hasta); return `<b>Gracia: ${d} ${d === 1 ? 'día' : 'días'}</b><span class="mut"> · ${fmtDate(c.gracia_hasta)}</span><span class="mini risk"><i style="width:${Math.max(6, (d / 10) * 100)}%"></i></span>`; }
-  if (c.plan !== 'premium') return `<span class="mut">Plan gratis</span>`;
+  if (c.plan !== 'premium') return `<span class="mut">Sin suscripción</span>`;
   if (!c.plan_vence_en) return `<span class="mut">Sin vencimiento</span>`;
   const d = daysLeft(c.plan_vence_en);
-  return `<b>${d <= 0 ? 'Vence hoy' : `${d} ${d === 1 ? 'día' : 'días'}`}</b><span class="mut"> · ${fmtDate(c.plan_vence_en)}</span><span class="mini ${d <= 5 ? 'risk' : ''}"><i style="width:${Math.max(6, Math.min(100, (d / 90) * 100))}%"></i></span>`;
+  return `<b>${c.en_prueba ? 'Prueba: ' : ''}${d <= 0 ? 'Vence hoy' : `${d} ${d === 1 ? 'día' : 'días'}`}</b><span class="mut"> · ${fmtDate(c.plan_vence_en)}</span><span class="mini ${d <= 5 ? 'risk' : ''}"><i style="width:${Math.max(6, Math.min(100, (d / 90) * 100))}%"></i></span>`;
 }
 function usoCell(c) {
   const free = c.plan !== 'premium', pct = Math.min(100, (c.miembros / Math.max(1, c.limite_miembros)) * 100);
   return `<b class="num">${c.miembros}</b>${free ? `<span class="mut num"> / ${c.limite_miembros}</span>` : ''}<span class="mut"> miembros</span>${free ? `<span class="mini ${pct >= 90 ? 'risk' : ''}"><i style="width:${pct}%"></i></span>` : ''}`;
 }
-const ST = { premium: 'Premium', gratis: 'Gratis', gracia: 'En gracia', lectura: 'Solo lectura', off: 'Suspendida' };
+const ST = { premium: 'Premium', prueba: 'En prueba', gratis: 'Sin suscripción', gracia: 'En gracia', lectura: 'Bloqueada', off: 'Suspendida' };
 function tableHtml(limit) {
   const all = filtered(), list = all.slice(0, limit);
   if (!list.length) return `<div class="empty">${S.cong.length ? 'Ninguna congregación coincide.' : 'Aún no hay congregaciones. Crea la primera con el botón +.'}</div>`;
@@ -755,7 +757,7 @@ function renderPanel() {
       <div><label>Este mes</label><div class="v num">${c.comunicados_mes}${free ? '/' + c.limite_comunicados : ''} comunicados · ${c.peticiones_mes}${free ? '/' + c.limite_peticiones : ''} peticiones</div></div>
     </div></div></section>
 
-    ${c.solo_lectura ? `<section class="sec"><div class="lock"><b>En solo lectura.</b> <span class="mut">Supera los ${c.limite_miembros} miembros del plan gratis y la gracia terminó. Se desbloquea al registrar un pago o si bajan a ${c.limite_miembros} miembros activos.</span></div></section>` : ''}
+    ${c.solo_lectura ? `<section class="sec"><div class="lock"><b>Bloqueada.</b> <span class="mut">${c.en_prueba ? 'La prueba de 14 días terminó' : 'La suscripción venció'} y nadie puede entrar a la app. Se desbloquea al registrar un pago.</span></div></section>` : ''}
 
     <section class="sec"><h3>Cobrar</h3><div class="box"><p class="mut">Mensaje listo para enviar por WhatsApp.</p><div class="acts" style="margin-top:10px"><button class="btn s sm" id="rc">Copiar recordatorio</button></div></div></section>
 
@@ -804,7 +806,7 @@ function renderPanel() {
   document.getElementById('rc').onclick = () => {
     const quien = c.admin_nombre ? c.admin_nombre.split(' ')[0] : 'hola';
     let t;
-    if (c.solo_lectura) t = `Hola ${quien}, la gracia de ${c.nombre} en Congrega terminó y la congregación está en solo lectura (supera los ${c.limite_miembros} miembros del plan gratis). Para volver a publicar comunicados y aprobar peticiones solo falta renovar el plan Premium. ¿Te envío los datos de pago?`;
+    if (c.solo_lectura) t = `Hola ${quien}, ${c.en_prueba ? 'la prueba de 14 días' : 'la suscripción'} de ${c.nombre} en Congrega terminó y la app está bloqueada para toda la congregación. Para volver a usarla solo falta activar la suscripción mensual. ¿Te envío los datos de pago?`;
     else if (enGracia(c)) t = `Hola ${quien}, el plan Premium de ${c.nombre} en Congrega venció. Tienen gracia hasta el ${fmtDate(c.gracia_hasta)}; después la congregación pasará a solo lectura. ¿Te envío los datos para renovar?`;
     else if (c.plan === 'premium' && c.plan_vence_en) t = `Hola ${quien}, te recuerdo que el plan Premium de ${c.nombre} en Congrega vence el ${fmtDate(c.plan_vence_en)}. ¿Te envío los datos para renovar?`;
     else t = `Hola ${quien}, ¿te gustaría activar el plan Premium para ${c.nombre} en Congrega? Con él no tienen límite de miembros, comunicados ni peticiones. Con gusto te cuento cómo funciona.`;

@@ -8,8 +8,8 @@ export interface Congregation {
   code: string;
   plan: 'free' | 'premium';
   planExpiresAt?: number; // vencimiento del premium (ms); sin valor = no vence
-  graceUntil?: number; // fin de la gracia tras vencer el premium (ms)
-  readOnly?: boolean; // gracia terminada y supera los límites del plan gratis: no se puede publicar ni aprobar
+  trial?: boolean; // prueba de 14 días (todavía sin suscripción pagada)
+  blocked?: boolean; // sin suscripción vigente (prueba o pago vencidos): la app queda bloqueada
   limits: { members: number; announcements: number; prayers: number };
 }
 
@@ -82,7 +82,7 @@ export const ROLE_LABEL: Record<Role, string> = {
   member: 'Miembro',
 };
 
-export const FREE_LIMITS = { members: 50, announcements: 10, prayers: 15 };
+export const FREE_LIMITS = { members: 25, announcements: 5, prayers: 10 };
 
 export const DAY = 86_400_000;
 

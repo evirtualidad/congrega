@@ -64,6 +64,18 @@ export function Main() {
     go('community');
   };
 
+  // Al tocar una notificación de grupo se abre ese grupo.
+  useEffect(() => {
+    const tap = app.pushTap;
+    if (!tap) return;
+    app.clearPushTap();
+    if (tap.tipo === 'grupo') {
+      setCtab('groups');
+      setGroupId(tap.id);
+      go('community');
+    }
+  }); // eslint-disable-line react-hooks/exhaustive-deps
+
   // Si cambia el rol y la sección ya no existe, volver al inicio.
   useEffect(() => {
     if (SUB.includes(cur) && !app.isMod) setCur('home');

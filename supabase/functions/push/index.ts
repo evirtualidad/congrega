@@ -4,12 +4,10 @@
 //   peticion_publicada   → toda la congregación (menos el autor)
 //   evento_creado        → toda la congregación (menos el autor); si es de un grupo, solo sus integrantes
 //   evento_reprogramado  → ídem
-//   grupo_agregado / grupo_lider → solo la persona agregada al grupo (o nombrada líder)
+//   grupo_agregado / grupo_lider / grupo_cargo → solo la persona agregada al grupo, nombrada líder o con un cargo nuevo
 //   evento_recordatorio  → solo quienes confirmaron "Asistiré" (unas 24 h antes)
-//   plan_por_vencer      → administradores de la congregación (5 días antes de vencer el premium)
-//   plan_vencido         → administradores de la congregación (el premium venció y volvió a gratis)
-//   gracia_por_terminar  → administradores (quedan 2 días de gracia y la congregación supera los límites del plan gratis)
-//   solo_lectura         → administradores (terminó la gracia: la congregación pasó a solo lectura)
+//   plan_por_vencer      → administradores de la congregación (3 días antes si es prueba, 5 si es suscripción)
+//   plan_vencido         → administradores de la congregación (terminó la prueba o la suscripción: la app queda bloqueada)
 // Tokens Android (FCM nativo) → FCM HTTP v1 con la cuenta de servicio (secreto FCM_SERVICE_ACCOUNT).
 // Tokens iOS (ExponentPushToken[...]) → API de Expo Push.
 // La llama un trigger de Postgres (pg_net) con el secreto compartido guardado en Vault: x-push-secret.
@@ -118,7 +116,7 @@ Deno.serve(async (req) => {
   const { data: ok } = await admin.rpc('push_secreto_valido', { p: req.headers.get('x-push-secret') ?? '' });
   if (!ok) return json({ error: 'No autorizado' }, 403);
 
-  const { evento, id, usuario_id: usuarioId } = await req.json().catch(() => ({}));
+  const { evento, id, usuario_id: usuarioId, cargo_id: cargoId } = await req.json().catch(() => ({}));
   let msg: Msg;
   let congregacionId: string;
   let excluir: string | null = null;
@@ -133,13 +131,20 @@ Deno.serve(async (req) => {
     msg = { title: 'Congrega', body: `${c?.nombre ?? 'Tu congregación'} aprobó tu acceso. Ya puedes entrar.`, data: { tipo: 'aprobado' } };
     congregacionId = p.congregacion_id;
     soloA = p.id;
-  } else if (evento === 'grupo_agregado' || evento === 'grupo_lider') {
+  } else if (evento === 'grupo_agregado' || evento === 'grupo_lider' || evento === 'grupo_cargo') {
     const g = await datosGrupo(id);
     if (!g || !usuarioId || !g.ids.includes(usuarioId)) return json({ omitido: 'sin grupo o integrante' });
     const { data: p } = await admin.from('perfiles').select('id, congregacion_id, estado').eq('id', usuarioId).single();
     if (!p || p.estado !== 'activo') return json({ omitido: 'no activo' });
+    let cargo = '';
+    if (evento === 'grupo_cargo') {
+      const { data: cg } = await admin.from('grupo_cargos').select('nombre').eq('id', cargoId).single();
+      cargo = cg?.nombre ?? '';
+    }
     msg =
-      evento === 'grupo_lider'
+      evento === 'grupo_cargo'
+        ? { title: 'Nuevo cargo en tu grupo', body: `Ahora eres ${cargo || 'parte del equipo'} en ${g.nombre}.`, data: { tipo: 'grupo', id } }
+        : evento === 'grupo_lider'
         ? { title: 'Eres líder de un grupo', body: `Ahora lideras el grupo ${g.nombre}.`, data: { tipo: 'grupo', id } }
         : { title: 'Te agregaron a un grupo', body: `Ahora formas parte de ${g.nombre}.`, data: { tipo: 'grupo', id } };
     congregacionId = p.congregacion_id;
@@ -189,41 +194,22 @@ Deno.serve(async (req) => {
         if (!soloLista.length) return json({ omitido: 'grupo sin integrantes' });
       }
     }
-  } else if (['plan_por_vencer', 'plan_vencido', 'gracia_por_terminar', 'solo_lectura'].includes(evento)) {
-    const { data: c } = await admin.from('congregaciones').select('id, plan, plan_vence_en, limite_miembros').eq('id', id).single();
+  } else if (['plan_por_vencer', 'plan_vencido'].includes(evento)) {
+    const { data: c } = await admin.from('congregaciones').select('id, plan, plan_vence_en, en_prueba').eq('id', id).single();
     if (!c) return json({ omitido: 'sin congregación' });
     if (evento === 'plan_por_vencer') {
       if (c.plan !== 'premium' || !c.plan_vence_en) return json({ omitido: 'sin vencimiento' });
       const dias = Math.max(0, Math.ceil((new Date(c.plan_vence_en).getTime() - Date.now()) / 86400000));
       const fecha = new Date(c.plan_vence_en).toLocaleDateString('es', { day: 'numeric', month: 'long', timeZone: 'America/Tegucigalpa' });
-      msg = {
-        title: 'Tu plan Premium está por vencer',
-        body: `Vence ${dias <= 1 ? 'mañana' : `en ${dias} días`} (${fecha}). Renueva para mantener los límites ampliados.`,
-        data: { tipo: 'plan' },
-      };
+      const cuando = dias <= 1 ? 'mañana' : `en ${dias} días`;
+      msg = c.en_prueba
+        ? { title: 'Tu prueba termina pronto', body: `Termina ${cuando} (${fecha}). Suscríbete al plan mensual para que la app no se bloquee.`, data: { tipo: 'plan' } }
+        : { title: 'Tu suscripción vence pronto', body: `Vence ${cuando} (${fecha}). Renueva para que la app no se bloquee.`, data: { tipo: 'plan' } };
     } else {
-      if (c.plan !== 'gratis') return json({ omitido: 'sigue premium' });
-      const { count } = await admin.from('perfiles').select('id', { count: 'exact', head: true }).eq('congregacion_id', c.id).eq('estado', 'activo');
-      const excedida = (count ?? 0) > c.limite_miembros;
-      if (evento === 'plan_vencido') {
-        msg = {
-          title: 'Tu plan Premium venció',
-          body: excedida
-            ? `Tienes 10 días de gracia para renovar. Después, la congregación pasará a solo lectura (supera los ${c.limite_miembros} miembros del plan gratis).`
-            : 'Tu congregación volvió al plan gratis. Todo tu contenido se conserva.',
-          data: { tipo: 'plan' },
-        };
-      } else if (evento === 'gracia_por_terminar') {
-        if (!excedida) return json({ omitido: 'cabe en el plan gratis' });
-        msg = { title: 'Tu gracia termina en 2 días', body: 'Renueva el plan Premium para no pasar a solo lectura.', data: { tipo: 'plan' } };
-      } else {
-        if (!excedida) return json({ omitido: 'cabe en el plan gratis' });
-        msg = {
-          title: 'Tu congregación está en solo lectura',
-          body: `No se puede publicar ni aprobar hasta que renueves el plan o bajes a ${c.limite_miembros} miembros activos.`,
-          data: { tipo: 'plan' },
-        };
-      }
+      if (c.plan !== 'gratis') return json({ omitido: 'sigue con suscripción' });
+      msg = c.en_prueba
+        ? { title: 'Tu prueba terminó', body: 'La app está bloqueada para tu congregación hasta que actives la suscripción mensual. Tu contenido se conserva.', data: { tipo: 'plan' } }
+        : { title: 'Tu suscripción venció', body: 'La app está bloqueada para tu congregación hasta que renueves. Tu contenido se conserva.', data: { tipo: 'plan' } };
     }
     congregacionId = c.id;
     soloAdmins = true;
