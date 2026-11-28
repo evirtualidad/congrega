@@ -7,13 +7,15 @@ import { Txt } from './Txt';
 import { R, useTheme } from '../theme';
 import { useApp } from '../data/store';
 import { supabase } from '../lib/supabase';
-import { Pack, packLimit, packPrice, requestPack } from '../lib/plans';
+import { PERIODS, Pack, Period, packLimit, packPrice, periodTotal, requestPack } from '../lib/plans';
+import { Press } from './Motion';
 
 /** Paquetes disponibles; el administrador pide el cambio por WhatsApp. */
 export function PlanPicker() {
   const { c } = useTheme();
   const app = useApp();
   const [packs, setPacks] = React.useState<Pack[]>([]);
+  const [per, setPer] = React.useState<Period>(1);
   React.useEffect(() => {
     void supabase
       .from('paquetes')
@@ -30,8 +32,20 @@ export function PlanPicker() {
     <View style={{ gap: 10 }}>
       <Txt v="h3">Cambiar de paquete</Txt>
       <Txt v="small" color="inkSoft">
-        Todos incluyen todas las funciones; cambia solo el tamaño de la congregación. Pagando 6 meses obtienes 1 gratis, y con 12 meses, 2 gratis.
+        Todos incluyen todas las funciones; cambia solo el tamaño de la congregación. Pagando por adelantado ahorras: 6 meses = 1 gratis, 12 meses = 2 gratis.
       </Txt>
+      <View style={{ flexDirection: 'row', backgroundColor: c.surfaceAlt, borderRadius: R.pill, padding: 4 }}>
+        {PERIODS.map((x) => {
+          const on = x.m === per;
+          return (
+            <Press key={x.m} onPress={() => setPer(x.m)} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={x.label} scaleTo={0.97}
+              style={{ flex: 1, paddingVertical: 8, borderRadius: R.pill, alignItems: 'center', backgroundColor: on ? c.surface : 'transparent' }}>
+              <Txt v="smallS" color={on ? 'ink' : 'inkSoft'}>{x.label}</Txt>
+              {!!x.note && <Txt v="tiny" color="success">{x.note}</Txt>}
+            </Press>
+          );
+        })}
+      </View>
       {packs.map((p) => {
         const current = p.clave === cg.pack!.key;
         const suggested = !current && p.clave === fit && activos > (cg.pack!.max ?? Infinity);
@@ -50,8 +64,8 @@ export function PlanPicker() {
                 <Txt v="small" color="inkSoft">{packLimit(p)}</Txt>
               </View>
               <View style={{ alignItems: 'flex-end' }}>
-                <Txt v="h3">{packPrice(p)}</Txt>
-                <Txt v="tiny" color="inkSoft">al mes</Txt>
+                <Txt v="h3">{per === 1 ? packPrice(p) : `${p.miembros_max ? '' : 'Desde '}US$ ${periodTotal(p, per)}`}</Txt>
+                <Txt v="tiny" color="inkSoft">{per === 1 ? 'al mes' : `por ${per} meses`}</Txt>
               </View>
             </View>
             {!current && (
@@ -60,7 +74,7 @@ export function PlanPicker() {
                 icon="send"
                 small
                 variant={suggested ? 'primary' : 'soft'}
-                onPress={() => requestPack(cg.name, cg.code, app.me?.name ?? 'administrador', cg.pack!.name, p)}
+                onPress={() => requestPack(cg.name, cg.code, app.me?.name ?? 'administrador', cg.pack!.name, p, per)}
               />
             )}
           </Card>
