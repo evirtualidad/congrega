@@ -261,6 +261,10 @@ textarea{resize:vertical;min-height:64px}
   .inline input{width:100%}
 }
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.st.eliminada{border-style:dashed;color:var(--mut);background-image:repeating-linear-gradient(135deg,var(--hatch) 0 1px,transparent 1px 4px)}
+.danger{border:1px solid var(--line2);border-radius:20px;padding:14px 16px;margin-top:6px}
+.danger h4{font-size:14px;margin-bottom:4px}
+.sub{font-size:13px;color:var(--mut);margin:12px 0 6px;font-weight:700}
 </style>
 </head>
 <body>
@@ -274,7 +278,7 @@ const SUPABASE_KEY = 'sb_publishable_jlFt1IdNJINQYh0GgM6bmQ_yxHxSW69';
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: true, autoRefreshToken: true } });
 
 const $app = document.getElementById('app');
-const S = { cong: [], pagos: [], paquetes: [], view: 'dash', filter: 'all', q: '', sel: null, admins: [], mes: null, email: '' };
+const S = { cong: [], elim: [], miembros: [], pagos: [], paquetes: [], view: 'dash', filter: 'all', q: '', sel: null, admins: [], mes: null, email: '' };
 const DAY = 86400000;
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const fmtDate = (d) => (d ? new Date(/^\d{4}-\d{2}-\d{2}$/.test(d) ? d + 'T12:00:00' : d).toLocaleDateString('es', { day: 'numeric', month: 'short', year: 'numeric' }) : '—');
@@ -386,7 +390,8 @@ async function loadAll() {
   if (k.error) throw k.error;
   S.paquetes = k.data ?? [];
   if (p.error) throw p.error;
-  S.cong = r.data ?? [];
+  S.cong = (r.data ?? []).filter((c) => !c.eliminada_en);
+  S.elim = (r.data ?? []).filter((c) => c.eliminada_en);
   S.pagos = p.data ?? [];
 }
 const paq = (k) => S.paquetes.find((x) => x.clave === k);
@@ -395,6 +400,7 @@ async function reload() { await loadAll(); render(); }
 
 /* ───────── datos derivados ───────── */
 const state = (c) => {
+  if (c.eliminada_en) return 'eliminada';
   if (!c.activa) return 'off';
   if (c.solo_lectura) return 'lectura';
   if (c.plan === 'premium' && c.en_prueba) return 'prueba';
@@ -569,18 +575,19 @@ function gauge(p) {
 
 /* ───────── congregaciones ───────── */
 function filterSelect() {
-  const o = [['all', 'Todas'], ['premium', 'Premium'], ['gratis', 'Sin suscripción'], ['porvencer', 'Por vencer'], ['excedidas', 'Bloqueadas'], ['off', 'Suspendidas']];
+  const o = [['all', 'Todas'], ['premium', 'Premium'], ['gratis', 'Sin suscripción'], ['porvencer', 'Por vencer'], ['excedidas', 'Bloqueadas'], ['off', 'Suspendidas'], ['eliminadas', 'Eliminadas']];
   return `<select class="sel" id="flt" aria-label="Filtrar">${o.map(([v, l]) => `<option value="${v}" ${S.filter === v ? 'selected' : ''}>${l}</option>`).join('')}</select>`;
 }
 function filtered() {
   const norm = (t) => String(t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();  // sin acentos
   const q = norm(S.q.trim());
-  let l = S.cong.filter((c) => {
+  let l = (S.filter === 'eliminadas' ? S.elim : S.cong).filter((c) => {
     if (q && !norm(`${c.nombre} ${c.ciudad ?? ''} ${c.codigo} ${c.admin_nombre ?? ''} ${c.admin_telefono ?? ''}`).includes(q)) return false;
     if (S.filter === 'premium') return c.plan === 'premium';
     if (S.filter === 'gratis') return c.plan === 'gratis';
     if (S.filter === 'porvencer') return porVencer(c);
     if (S.filter === 'off') return !c.activa;
+    if (S.filter === 'eliminadas') return true;
     if (S.filter === 'excedidas') return c.solo_lectura || enGracia(c) || (c.plan === 'gratis' && c.miembros > c.limite_miembros);
     return true;
   });
@@ -588,6 +595,7 @@ function filtered() {
   return l;
 }
 function venceCell(c) {
+  if (c.eliminada_en) { const d = Math.max(0, daysLeft(new Date(new Date(c.eliminada_en).getTime() + 30 * DAY))); return `<b>Se borra en ${d} ${d === 1 ? 'día' : 'días'}</b><span class="mut"> · eliminada ${fmtDate(c.eliminada_en)}</span>`; }
   if (c.solo_lectura) return `<b>Bloqueada</b><span class="mut"> · sin suscripción desde ${fmtDate(c.plan_vence_en)}</span>`;
   if (enGracia(c)) { const d = daysLeft(c.gracia_hasta); return `<b>Gracia: ${d} ${d === 1 ? 'día' : 'días'}</b><span class="mut"> · ${fmtDate(c.gracia_hasta)}</span><span class="mini risk"><i style="width:${Math.max(6, (d / 10) * 100)}%"></i></span>`; }
   if (c.plan !== 'premium') return `<span class="mut">Sin suscripción</span>`;
@@ -599,7 +607,7 @@ function usoCell(c) {
   const free = c.plan !== 'premium', pct = Math.min(100, (c.miembros / Math.max(1, c.limite_miembros)) * 100);
   return `<b class="num">${c.miembros}</b>${free ? `<span class="mut num"> / ${c.limite_miembros}</span>` : ''}<span class="mut"> miembros</span>${free ? `<span class="mini ${pct >= 90 ? 'risk' : ''}"><i style="width:${pct}%"></i></span>` : ''}`;
 }
-const ST = { premium: 'Premium', prueba: 'En prueba', gratis: 'Sin suscripción', gracia: 'En gracia', lectura: 'Bloqueada', off: 'Suspendida' };
+const ST = { premium: 'Premium', prueba: 'En prueba', gratis: 'Sin suscripción', gracia: 'En gracia', lectura: 'Bloqueada', off: 'Suspendida', eliminada: 'Eliminada' };
 function tableHtml(limit) {
   const all = filtered(), list = all.slice(0, limit);
   if (!list.length) return `<div class="empty">${S.cong.length ? 'Ninguna congregación coincide.' : 'Aún no hay congregaciones. Crea la primera con el botón +.'}</div>`;
@@ -625,7 +633,7 @@ function viewCong() {
 
 /* ───────── cobros ───────── */
 function viewCobros() {
-  const names = Object.fromEntries(S.cong.map((c) => [c.id, c.nombre]));
+  const names = Object.fromEntries([...S.cong, ...S.elim].map((c) => [c.id, c.nombre]));
   const months = [...new Set(S.pagos.map((p) => p.fecha_pago.slice(0, 7)))];
   const m = S.pm ?? 'all';
   const rows = S.pagos.filter((p) => m === 'all' || p.fecha_pago.startsWith(m));
@@ -643,7 +651,7 @@ function viewCobros() {
       <thead><tr><th>Fecha</th><th>Congregación</th><th>Método</th><th>Periodo</th><th class="r">Monto</th><th></th></tr></thead>
       <tbody>${rows.map((p) => `<tr>
         <td class="num">${fmtDate(p.fecha_pago)}</td>
-        <td><button class="lk" data-open="${p.congregacion_id}">${esc(names[p.congregacion_id] ?? '—')}</button>${p.nota ? `<div class="mut">${esc(p.nota)}</div>` : ''}</td>
+        <td>${p.congregacion_id ? `<button class="lk" data-open="${p.congregacion_id}">${esc(names[p.congregacion_id] ?? '—')}</button>` : '<span class="mut">Congregación eliminada</span>'}${p.nota ? `<div class="mut">${esc(p.nota)}</div>` : ''}</td>
         <td>${esc(p.metodo || '—')}${p.referencia ? `<div class="mut">${esc(p.referencia)}</div>` : ''}</td>
         <td>${p.meses} ${p.meses === 1 ? 'mes' : 'meses'}<div class="mut">hasta ${fmtDate(p.vence_resultante)}</div></td>
         <td class="r num"><b>${money(p.monto, p.moneda)}</b></td>
@@ -733,17 +741,20 @@ function bindMain() {
 
 /* ───────── detalle ───────── */
 async function openCong(id) {
-  S.sel = id; S.admins = [];
+  S.sel = id; S.admins = null; S.miembros = [];
   renderPanel();
-  const { data } = await sb.from('perfiles').select('id,nombre,telefono,estado').eq('congregacion_id', id).eq('rol', 'admin').neq('estado', 'eliminado');
-  if (S.sel === id) { S.admins = data ?? []; renderPanel(); }
+  const [a, m] = await Promise.all([sb.rpc('portal_admins', { p_cong: id }), sb.rpc('portal_miembros', { p_cong: id })]);
+  if (S.sel !== id) return;
+  S.admins = a.error ? [] : (a.data ?? []); S.miembros = m.error ? [] : (m.data ?? []);
+  if (a.error) toast(friendly(a.error), true);
+  renderPanel();
 }
 function closePanel() { S.sel = null; document.getElementById('layer').innerHTML = ''; }
 
 function renderPanel() {
   const layer = document.getElementById('layer');
   if (!layer) return;
-  const c = S.cong.find((x) => x.id === S.sel);
+  const c = S.cong.find((x) => x.id === S.sel) ?? S.elim.find((x) => x.id === S.sel);
   if (!c) return (layer.innerHTML = '');
   const pays = S.pagos.filter((p) => p.congregacion_id === c.id);
   const keep = layer.querySelector('.panel')?.scrollTop ?? 0;
@@ -788,8 +799,24 @@ function renderPanel() {
     </div></section>
 
     <section class="sec"><h3>Administradores</h3><div class="box" style="padding-block:6px">
-      ${S.admins.length ? S.admins.map((a) => `<div class="adm"><div><b>${esc(a.nombre)}</b><div class="mut">${esc(a.telefono)}${a.estado !== 'activo' ? ' · ' + esc(a.estado) : ''}</div></div>
-        <div class="inline"><input type="text" id="np-${a.id}" placeholder="Nueva contraseña" minlength="6" autocomplete="off"><button class="ib" data-gen="${a.id}" title="Generar" aria-label="Generar contraseña">↻</button><button class="btn s sm" data-reset="${a.id}" data-tel="${esc(a.telefono)}">Restablecer</button></div></div>`).join('') : '<p class="mut" style="padding:10px 0">Cargando…</p>'}
+      ${S.admins === null ? '<p class="mut" style="padding:10px 0">Cargando…</p>' : S.admins.length ? S.admins.map((a) => `<div class="adm"><div><b>${esc(a.nombre)}</b><div class="mut">${esc(a.telefono)}${a.estado !== 'activo' ? ' · ' + esc(a.estado) : ''}</div></div>
+        <div class="inline"><input type="text" id="np-${a.id}" placeholder="Nueva contraseña" minlength="6" autocomplete="off"><button class="ib" data-gen="${a.id}" title="Generar" aria-label="Generar contraseña">↻</button><button class="btn s sm" data-reset="${a.id}" data-tel="${esc(a.telefono)}">Restablecer</button>${S.admins.length > 1 ? `<button class="btn s sm" data-quitar="${a.id}">Quitar admin</button>` : ''}</div></div>`).join('') : '<p class="mut" style="padding:10px 0">Esta congregación no tiene administrador activo. Nombra uno abajo.</p>'}
+    </div>
+    <div class="box" style="margin-top:10px">
+      <div class="sub" style="margin-top:0">Cambiar de administrador</div>
+      <form id="af" class="f">
+        <div class="wide"><label for="a1">Nombrar a un miembro actual</label><select class="in" id="a1"><option value="">Elige un miembro…</option>${S.miembros.map((m) => `<option value="${m.id}">${esc(m.nombre)} · ${esc(m.telefono)}${m.rol === 'lider' ? ' · líder' : ''}</option>`).join('')}</select></div>
+        <div class="wide"><label for="a2">Los administradores actuales…</label><select class="in" id="a2"><option value="lider">Pasan a líder</option><option value="miembro">Pasan a miembro</option><option value="">Siguen como administradores (agregar uno más)</option></select></div>
+        <div class="wide acts" style="margin-top:0"><button class="btn" id="ab2">Nombrar administrador</button></div>
+      </form>
+      <div class="sub">O crear una cuenta nueva de administrador</div>
+      <form id="nf2" class="f">
+        <div class="wide"><label for="a3">Nombre completo</label><input id="a3" type="text" maxlength="80" autocomplete="off"></div>
+        <div><label for="a4">Teléfono</label><input id="a4" type="text" inputmode="tel" autocomplete="off"></div>
+        <div><label for="a5">Contraseña inicial</label><div class="inline" style="flex-wrap:nowrap"><input id="a5" type="text" minlength="6" autocomplete="off" value="${genPass()}"><button type="button" class="ib" id="a6" title="Generar otra" aria-label="Generar otra">↻</button></div></div>
+        <div class="wide"><label for="a7">Los administradores actuales…</label><select class="in" id="a7"><option value="lider">Pasan a líder</option><option value="miembro">Pasan a miembro</option><option value="">Siguen como administradores</option></select></div>
+        <div class="wide acts" style="margin-top:0"><button class="btn s" id="nb2">Crear y nombrar administrador</button></div>
+      </form>
     </div></section>
 
     <section class="sec"><h3>Ajustes</h3>
@@ -807,7 +834,18 @@ function renderPanel() {
         <div class="wide switch"><input id="s10" type="checkbox" ${c.activa ? 'checked' : ''}><label for="s10" style="margin:0;font-size:14px;color:var(--fg)">Congregación activa</label></div>
         <div class="wide mut">Si la desactivas, nadie puede registrarse con su código. Lo ya publicado se conserva. El plan premium sin fecha no vence solo.</div>
         <div class="wide acts" style="margin-top:0"><button class="btn" id="sb">Guardar ajustes</button></div>
-      </form></section>`;
+      </form></section>
+
+    <section class="sec"><h3>Zona de peligro</h3><div class="danger">
+      ${c.eliminada_en ? `<h4>Eliminada</h4><p class="mut">Nadie puede entrar. Se borra definitivamente el ${fmtDate(new Date(new Date(c.eliminada_en).getTime() + 31 * DAY).toISOString())}. Hasta entonces puedes restaurarla.</p>
+        <div class="acts"><button class="btn" id="rs">Restaurar congregación</button></div>`
+      : c.activa ? `<h4>Eliminar congregación</h4><p class="mut">Para eliminarla, primero suspéndela: desmarca «Congregación activa» arriba y guarda los ajustes.</p>`
+      : `<h4>Eliminar congregación</h4>
+        <p class="mut">Se bloquea el acceso ahora y se borran definitivamente sus miembros, comunicados, peticiones, eventos, grupos e imágenes a los 30 días. Los pagos se conservan sin datos personales. Hasta entonces la puedes restaurar.</p>
+        <div class="acts"><button class="btn s sm" id="bk">Descargar respaldo de miembros</button></div>
+        <label for="dn" style="margin-top:12px">Escribe «${esc(c.nombre)}» para confirmar</label><input id="dn" type="text" autocomplete="off">
+        <div class="acts"><button class="btn" id="dl" disabled>Eliminar congregación</button></div>`}
+    </div></section>`;
   layer.querySelector('.panel').scrollTop = keep;
   document.getElementById('sc').onclick = closePanel;
   document.getElementById('cx').onclick = closePanel;
@@ -859,6 +897,55 @@ function renderPanel() {
     }).eq('id', c.id);
     if (error) { b.disabled = false; b.textContent = 'Guardar ajustes'; return toast(friendly(error), true); }
     toast('Ajustes guardados.'); await reload();
+  };
+  const afCtl = document.getElementById('af');
+  if (afCtl) afCtl.onsubmit = async (ev) => {
+    ev.preventDefault();
+    const nuevo = document.getElementById('a1').value, ant = document.getElementById('a2').value || null;
+    if (!nuevo) return toast('Elige a quién nombrar.', true);
+    if (!confirm(ant ? '¿Cambiar de administrador? Los administradores actuales pasarán a ' + ant + '.' : '¿Nombrar a este miembro como administrador también?')) return;
+    const { error } = await sb.rpc('portal_cambiar_admin', { p_cong: c.id, p_nuevo: nuevo, p_anterior: ant });
+    if (error) return toast(friendly(error), true);
+    toast('Administrador actualizado.'); await reload(); openCong(c.id);
+  };
+  const a6 = document.getElementById('a6'); if (a6) a6.onclick = () => (document.getElementById('a5').value = genPass());
+  const nf2 = document.getElementById('nf2');
+  if (nf2) nf2.onsubmit = async (ev) => {
+    ev.preventDefault();
+    const v = (i) => document.getElementById(i).value, ant = v('a7') || null;
+    if (!confirm(ant ? '¿Crear la cuenta y cambiar de administrador? Los actuales pasarán a ' + ant + '.' : '¿Crear la cuenta como administrador adicional?')) return;
+    const { data, error } = await sb.rpc('portal_nuevo_admin', { p_cong: c.id, p_nombre: v('a3'), p_telefono: v('a4'), p_password: v('a5'), p_anterior: ant });
+    if (error) return toast(friendly(error), true);
+    copy(`Bienvenido a Congrega.\n\n1. Instala la app Congrega.\n2. Escribe el código de tu congregación: ${data.codigo}\n3. Ingresa con tu teléfono ${v('a4').replace(/\D/g, '')} y la contraseña: ${v('a5')}`, 'Administrador creado. Datos copiados para enviárselos.');
+    await reload(); openCong(c.id);
+  };
+  layer.querySelectorAll('[data-quitar]').forEach((b) => (b.onclick = async () => {
+    const nivel = prompt('¿A qué nivel pasa? Escribe "lider" o "miembro"', 'lider');
+    if (!nivel) return;
+    const { error } = await sb.rpc('portal_quitar_admin', { p_cong: c.id, p_usuario: b.dataset.quitar, p_nivel: nivel.trim().toLowerCase() });
+    if (error) return toast(friendly(error), true);
+    toast('Nivel actualizado.'); await reload(); openCong(c.id);
+  }));
+  const bk = document.getElementById('bk');
+  if (bk) bk.onclick = () => {
+    download('respaldo-' + c.codigo + '.csv', [['Nombre', 'Teléfono', 'Nivel'], ...S.admins.map((a) => [a.nombre, a.telefono, 'admin']), ...S.miembros.map((m) => [m.nombre, m.telefono, m.rol])]);
+    toast('Respaldo descargado.');
+  };
+  const dn = document.getElementById('dn'), dl = document.getElementById('dl');
+  if (dn && dl) {
+    dn.oninput = () => (dl.disabled = dn.value.trim() !== c.nombre.trim());
+    dl.onclick = async () => {
+      dl.disabled = true; dl.textContent = 'Eliminando…';
+      const { data, error } = await sb.rpc('portal_eliminar_congregacion', { p_cong: c.id });
+      if (error) { dl.disabled = false; dl.textContent = 'Eliminar congregación'; return toast(friendly(error), true); }
+      toast(`Eliminada. Se borra definitivamente el ${fmtDate(data)}.`); await reload();
+    };
+  }
+  const rs = document.getElementById('rs');
+  if (rs) rs.onclick = async () => {
+    const { error } = await sb.rpc('portal_restaurar_congregacion', { p_cong: c.id });
+    if (error) return toast(friendly(error), true);
+    toast('Congregación restaurada. Sigue suspendida: actívala en Ajustes.'); await reload();
   };
   layer.querySelectorAll('[data-gen]').forEach((b) => (b.onclick = () => (document.getElementById('np-' + b.dataset.gen).value = genPass())));
   layer.querySelectorAll('[data-reset]').forEach((b) => (b.onclick = async () => {
