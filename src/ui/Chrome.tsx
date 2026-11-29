@@ -19,7 +19,13 @@ import { Txt } from './Txt';
 import { Pop, Press } from './Motion';
 import type { ToastData } from '../data/store';
 
-export const TAB_SPACE = 150;
+export const TAB_SPACE = 28; // la barra ya no tapa el contenido: queda debajo de él
+
+/** Color de la barra de pestañas (oscura en ambos temas; el contenido la cubre con esquinas inferiores redondeadas). */
+export const useBarColor = () => {
+  const { c, dark } = useTheme();
+  return dark ? c.surfaceAlt : '#1B1C24';
+};
 
 export function useInsets() {
   const i = useSafeAreaInsets();
@@ -62,9 +68,9 @@ export function useKeyboardFrame() {
 
 export type TabDef = { key: string; label: string; icon: IconName; badge?: number };
 
-const PAD = 8;
+const PAD = 6;
 const GAP = 4;
-const H = 54;
+const H = 44;
 const RATIO = 2.1; // la pestaña activa mide 2.1 veces una inactiva
 
 /**
@@ -74,6 +80,7 @@ const RATIO = 2.1; // la pestaña activa mide 2.1 veces una inactiva
  */
 export function TabBar({ tabs, value, onChange, onReselect }: { tabs: TabDef[]; value: string; onChange: (k: string) => void; onReselect?: (k: string) => void }) {
   const { c } = useTheme();
+  const barColor = useBarColor();
   const { bottom } = useInsets();
   const n = tabs.length;
   const idx = Math.max(0, tabs.findIndex((t) => t.key === value));
@@ -91,14 +98,8 @@ export function TabBar({ tabs, value, onChange, onReselect }: { tabs: TabDef[]; 
     pos.interpolate({ inputRange: [j - reach, j, j + reach], outputRange: [0, 1, 0], extrapolate: 'clamp' });
 
   return (
-    <View style={{ position: 'absolute', left: 16, right: 16, bottom: bottom + 4 }}>
-      <View
-        onLayout={(e) => setW(e.nativeEvent.layout.width)}
-        style={[
-          { height: H + PAD * 2, borderRadius: 34, backgroundColor: c.surface, borderWidth: 1, borderColor: c.line },
-          lift(c, 3),
-        ]}
-      >
+    <View style={{ paddingTop: 8, paddingBottom: Math.max(Math.round(bottom * 0.5), 8) }}>
+      <View onLayout={(e) => setW(e.nativeEvent.layout.width)} style={{ height: H + PAD * 2, marginHorizontal: 12 }}>
         {w > 0 && (
           <Animated.View
             style={{
@@ -155,7 +156,7 @@ export function TabBar({ tabs, value, onChange, onReselect }: { tabs: TabDef[]; 
                     }}
                   >
                     <Animated.View style={{ position: 'absolute', opacity: on.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }) }}>
-                      <Icon name={t.icon} size={24} color={c.inkFaint} />
+                      <Icon name={t.icon} size={24} color="rgba(255,255,255,0.58)" />
                     </Animated.View>
                     <Animated.View style={{ position: 'absolute', opacity: on }}>
                       <Icon name={t.icon} size={24} color={c.accentInk} />
@@ -174,7 +175,7 @@ export function TabBar({ tabs, value, onChange, onReselect }: { tabs: TabDef[]; 
                           justifyContent: 'center',
                           paddingHorizontal: 4,
                           borderWidth: 2,
-                          borderColor: c.surface,
+                          borderColor: barColor,
                           opacity: on.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }),
                         }}
                       >
@@ -223,7 +224,7 @@ export function Fab({ label, icon = 'plus', onPress }: { label: string; icon?: I
   const { c } = useTheme();
   const { bottom } = useInsets();
   return (
-    <Pop delay={200} style={{ position: 'absolute', right: 20, bottom: bottom + 96 }}>
+    <Pop delay={200} style={{ position: 'absolute', right: 20, bottom: 20 }}>
       <Press
         accessibilityRole="button"
         accessibilityLabel={label}

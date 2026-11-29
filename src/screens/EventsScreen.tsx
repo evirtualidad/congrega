@@ -35,7 +35,7 @@ export function EventsScreen() {
       >
         <Reveal index={0}>
           <Animated.View style={[{ gap: 12 }, fx.hero]}>
-            <Hero a="Calendario" b="de eventos" />
+            <Hero a="Eventos" b="de tu congregación" />
             <Txt color="inkSoft">
               {tab === 'weekly'
                 ? 'Cultos y reuniones que se repiten cada semana.'

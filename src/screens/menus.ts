@@ -147,7 +147,7 @@ export function useEventMenu(e: CalEvent) {
             onPress: () =>
               app.askConfirm({
                 title: '¿Eliminar este evento?',
-                message: 'Se quitará del calendario de todos los miembros. No se puede deshacer.',
+                message: 'Se quitará de los eventos de todos los miembros. No se puede deshacer.',
                 confirmLabel: 'Eliminar',
                 danger: true,
                 onConfirm: () => {
