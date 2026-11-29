@@ -38,7 +38,7 @@ export function Main() {
   const tabs: TabDef[] = [
     { key: 'home', label: 'Inicio', icon: 'home' },
     { key: 'community', label: 'Comunidad', icon: 'users' },
-    { key: 'calendar', label: 'Calendario', icon: 'calendar' },
+    { key: 'calendar', label: 'Eventos', icon: 'calendar' },
     // Gestión (aprobaciones, miembros, grupos) vive en Perfil → Administrar; el número avisa desde aquí.
     { key: 'profile', label: 'Perfil', icon: 'user', badge: pending },
   ];

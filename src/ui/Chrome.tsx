@@ -19,7 +19,7 @@ import { Txt } from './Txt';
 import { Pop, Press } from './Motion';
 import type { ToastData } from '../data/store';
 
-export const TAB_SPACE = 150;
+export const TAB_SPACE = 118;
 
 export function useInsets() {
   const i = useSafeAreaInsets();
@@ -64,7 +64,7 @@ export type TabDef = { key: string; label: string; icon: IconName; badge?: numbe
 
 const PAD = 8;
 const GAP = 4;
-const H = 54;
+const H = 48;
 const RATIO = 2.1; // la pestaña activa mide 2.1 veces una inactiva
 
 /**
@@ -91,14 +91,25 @@ export function TabBar({ tabs, value, onChange, onReselect }: { tabs: TabDef[]; 
     pos.interpolate({ inputRange: [j - reach, j, j + reach], outputRange: [0, 1, 0], extrapolate: 'clamp' });
 
   return (
-    <View style={{ position: 'absolute', left: 16, right: 16, bottom: bottom + 4 }}>
-      <View
-        onLayout={(e) => setW(e.nativeEvent.layout.width)}
-        style={[
-          { height: H + PAD * 2, borderRadius: 34, backgroundColor: c.surface, borderWidth: 1, borderColor: c.line },
-          lift(c, 3),
-        ]}
-      >
+    <View
+      style={[
+        {
+          position: 'absolute',
+          left: 0,
+          right: 0,
+          bottom: 0,
+          paddingTop: 6,
+          paddingBottom: bottom,
+          backgroundColor: c.surface,
+          borderTopWidth: 1,
+          borderColor: c.line,
+          borderBottomLeftRadius: 30, // curvas hacia abajo, como las esquinas de la pantalla
+          borderBottomRightRadius: 30,
+        },
+        lift(c, 3),
+      ]}
+    >
+      <View onLayout={(e) => setW(e.nativeEvent.layout.width)} style={{ height: H + PAD * 2, marginHorizontal: 12 }}>
         {w > 0 && (
           <Animated.View
             style={{
@@ -223,7 +234,7 @@ export function Fab({ label, icon = 'plus', onPress }: { label: string; icon?: I
   const { c } = useTheme();
   const { bottom } = useInsets();
   return (
-    <Pop delay={200} style={{ position: 'absolute', right: 20, bottom: bottom + 96 }}>
+    <Pop delay={200} style={{ position: 'absolute', right: 20, bottom: bottom + 88 }}>
       <Press
         accessibilityRole="button"
         accessibilityLabel={label}

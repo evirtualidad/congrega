@@ -57,3 +57,7 @@ Conserva el diseño de la versión oficial (índigo, Bricolage + Figtree, pastel
 - Cambiar de paquete: selector «1 mes / 6 meses / 12 meses» (6 = 1 gratis, 12 = 2 gratis); los precios de las tarjetas y el mensaje de WhatsApp se ajustan al periodo elegido.
 - Eventos en forma de entrada (ticket): fecha a la izquierda (día de la semana, día grande, mes), línea de corte con muescas y datos a la derecha, con «Confirmar asistencia» amarillo a todo el ancho de esa columna. Gris oscuro en modo oscuro y blanco en claro. Aplica al Calendario y a «Próximo evento» en Inicio (reemplaza el degradado).
 - Calendario: encabezado «Eventos» sobre la lista; la tarjeta ticket queda limpia (sin descripción ni «personas asistirán»), que ahora se ven solo al abrir el evento.
+
+## Dock anclado (29 nov 2026)
+- El dock ya no flota: es una barra pegada al borde inferior, a todo el ancho, con las esquinas redondeadas hacia abajo (como las de la pantalla) y el borde superior recto. Respeta el área segura del teléfono y conserva la píldora animada. Menos espacio reservado abajo (150 → 118 px).
+- La sección «Calendario» pasa a llamarse «Eventos» (pestaña y encabezado).
