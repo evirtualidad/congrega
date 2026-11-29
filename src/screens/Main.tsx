@@ -2,7 +2,8 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Animated, BackHandler, StyleSheet, View } from 'react-native';
 import { RevealContext } from '../ui/Motion';
 import { EASE, T, dur } from '../ui/motion-tokens';
-import { TabBar, TabDef } from '../ui/Chrome';
+import { TabBar, TabDef, useBarColor } from '../ui/Chrome';
+import { useTheme } from '../theme';
 import { useApp } from '../data/store';
 import { FeedScreen } from './FeedScreen';
 import { MembersScreen } from './Members';
@@ -22,6 +23,8 @@ const SUB: Tab[] = ['admin', 'review', 'members'];
  */
 export function Main() {
   const app = useApp();
+  const { c } = useTheme();
+  const barColor = useBarColor();
   const [cur, setCur] = useState<Tab>('home');
   const [prev, setPrev] = useState<Tab | null>(null);
   const [groupId, setGroupId] = useState<string | null>(null);
@@ -136,9 +139,12 @@ export function Main() {
   };
 
   return (
-    <View style={{ flex: 1 }}>
-      {prev && layer(prev, false)}
-      {layer(cur, true)}
+    <View style={{ flex: 1, backgroundColor: barColor }}>
+      {/* El contenido cubre la barra con las esquinas inferiores redondeadas (redondeo inverso) */}
+      <View style={{ flex: 1, backgroundColor: c.bg, borderBottomLeftRadius: 30, borderBottomRightRadius: 30, overflow: 'hidden' }}>
+        {prev && layer(prev, false)}
+        {layer(cur, true)}
+      </View>
       <TabBar tabs={tabs} value={cur === 'review' && back.current === 'home' ? 'home' : SUB.includes(cur) ? 'profile' : cur} onChange={(k) => go(k as Tab)} onReselect={(k) => { if (k === 'community') setGroupId(null); if (SUB.includes(cur)) go(k as Tab); }} />
     </View>
   );

@@ -59,5 +59,5 @@ Conserva el diseño de la versión oficial (índigo, Bricolage + Figtree, pastel
 - Calendario: encabezado «Eventos» sobre la lista; la tarjeta ticket queda limpia (sin descripción ni «personas asistirán»), que ahora se ven solo al abrir el evento.
 
 ## Dock anclado (29 nov 2026)
-- El dock ya no flota: es una barra pegada al borde inferior, a todo el ancho, con las esquinas redondeadas hacia abajo (como las de la pantalla) y el borde superior recto. Respeta el área segura del teléfono y conserva la píldora animada. Menos espacio reservado abajo (150 → 118 px).
+- El dock ya no flota: es una barra oscura pegada al borde inferior (más baja: ~76 px) y el contenido de la app la cubre con las esquinas inferiores redondeadas (redondeo inverso, como la referencia). Conserva la píldora animada. Ya no se reserva espacio debajo del contenido, así que todas las pantallas ganan ~90 px.
 - La sección «Calendario» pasa a llamarse «Eventos» (pestaña y encabezado).
