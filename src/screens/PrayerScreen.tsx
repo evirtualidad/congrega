@@ -97,7 +97,7 @@ function PrayerCard({ p, mine }: { p: Prayer; mine: boolean }) {
   })();
 
   return (
-    <PostCard onOpen={() => app.openDetail('prayer', p.id)} label={`Abrir petición ${p.title}`}>
+    <PostCard onOpen={() => app.openDetail('prayer', p.id)} label={`Abrir petición ${p.title}`} pinned={p.status === 'approved' && p.pinnedAt != null}>
       <PostHeader
         avatar={<PrayerAvatar anonymous={p.anonymous} name={author?.name} />}
         name={p.anonymous ? 'Anónimo' : author?.name ?? ''}

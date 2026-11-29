@@ -3,7 +3,8 @@ import { Animated, Easing, Linking, View } from 'react-native';
 import Constants from 'expo-constants';
 import { Avatar } from '../ui/Cards';
 import { Badge } from '../ui/Controls';
-import { Card, TAB_SPACE, useInsets } from '../ui/Chrome';
+import { Card, TAB_SPACE, useBarColor, useInsets } from '../ui/Chrome';
+import { QuickTile, TileGrid } from '../ui/Tiles';
 import { Txt } from '../ui/Txt';
 import { Icon, IconName } from '../ui/Icon';
 import { Press, Pop, Reveal, smooth } from '../ui/Motion';
@@ -60,6 +61,7 @@ function Row({ icon, label, hint, onPress }: { icon: IconName; label: string; hi
 export function ProfileScreen({ goAdmin }: { goAdmin?: () => void }) {
   const { c, dark, mode, setMode } = useTheme();
   const { top } = useInsets();
+  const barColor = useBarColor();
   const app = useApp();
   const me = app.me!;
   const pending = app.isMod ? app.pendingUsers.length + app.drafts.length + app.prayersPending.length + app.reportCount : 0;
@@ -112,67 +114,42 @@ export function ProfileScreen({ goAdmin }: { goAdmin?: () => void }) {
 
   return (
     <Animated.ScrollView contentContainerStyle={{ paddingTop: top + 14, paddingBottom: TAB_SPACE + 40, paddingHorizontal: 20, gap: 18 }} showsVerticalScrollIndicator={false}>
-      <Reveal index={0} style={{ alignItems: 'center', gap: 10, paddingTop: 0 }}>
-        <Pop>
-          <Avatar name={me.name} size={92} />
-        </Pop>
-        <Txt v="title" style={{ fontSize: 26 }}>
-          {me.name}
-        </Txt>
-        <View style={{ alignSelf: 'center' }}>
-          <Badge label={ROLE_LABEL[me.role]} tone="accent" icon={me.role === 'member' ? 'user' : 'shield'} />
-        </View>
-        <Txt v="small" color="inkSoft">
-          {me.phone}
-        </Txt>
-      </Reveal>
-
-      <Reveal index={1}>
-      <Card tint={0} style={{ borderRadius: R.tile, gap: 16 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-          <View style={{ width: 46, height: 46, borderRadius: 23, backgroundColor: c.surface, alignItems: 'center', justifyContent: 'center' }}>
-            <Mark size={28} color={c.accent} light={c.tints[2]} />
+      <Reveal index={0}>
+        <View style={{ borderRadius: R.tile, backgroundColor: barColor, padding: 20, alignItems: 'center', gap: 8, overflow: 'hidden' }}>
+          <View style={{ position: 'absolute', right: -40, top: -40, width: 140, height: 140, borderRadius: 70, backgroundColor: 'rgba(255,255,255,0.06)' }} />
+          <View style={{ position: 'absolute', left: -30, bottom: -50, width: 110, height: 110, borderRadius: 55, backgroundColor: 'rgba(255,255,255,0.05)' }} />
+          <Pop>
+            <View style={{ padding: 4, borderRadius: 54, borderWidth: 2, borderColor: '#FFD23F' }}>
+              <Avatar name={me.name} size={88} />
+            </View>
+          </Pop>
+          <Txt v="title" style={{ fontSize: 24, color: '#FFFFFF' }}>
+            {me.name}
+          </Txt>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap', justifyContent: 'center' }}>
+            <Badge label={ROLE_LABEL[me.role]} tone="accent" icon={me.role === 'member' ? 'user' : 'shield'} />
+            <Txt v="small" style={{ color: 'rgba(255,255,255,0.7)' }}>
+              {me.phone}
+            </Txt>
           </View>
-          <View style={{ flex: 1 }}>
-            <Txt v="h3">{app.cong?.name}</Txt>
-            <Txt v="small" color="inkSoft">
-              {app.cong?.city}
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 6, paddingHorizontal: 12, paddingVertical: 7, borderRadius: R.pill, backgroundColor: 'rgba(255,255,255,0.1)' }}>
+            <Mark size={18} color="#FFD23F" light="#FFFFFF" />
+            <Txt v="smallS" style={{ color: '#FFFFFF' }} numberOfLines={1}>
+              {app.cong?.name}
+              {app.cong?.city ? ` · ${app.cong.city}` : ''}
             </Txt>
           </View>
         </View>
-      </Card>
       </Reveal>
 
-      {app.isMod && goAdmin && (
-        <Reveal index={2}>
-          <Press onPress={goAdmin} accessibilityRole="button" accessibilityLabel="Abrir Administrar" scaleTo={0.98}>
-            <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
-              <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: c.accentSoft, alignItems: 'center', justifyContent: 'center' }}>
-                <Icon name="shield" size={22} color={c.accent} />
-              </View>
-              <View style={{ flex: 1 }}>
-                <Txt v="h3">Administrar</Txt>
-                <Txt v="small" color="inkSoft">
-                  {app.isAdmin ? 'Aprobaciones, miembros, grupos y plan' : 'Aprobaciones y código de invitación'}
-                </Txt>
-              </View>
-              {pending > 0 && <Badge label={String(pending)} tone="warn" />}
-              <Icon name="chevronRight" size={18} color={c.inkFaint} />
-            </Card>
-          </Press>
-        </Reveal>
-      )}
-
-      <Reveal index={3}>
-        <Card style={{ gap: 2 }}>
-          <Txt v="h3" style={{ marginBottom: 6 }}>
-            Mi cuenta
-          </Txt>
-          <Row icon="lock" label="Cambiar mi contraseña" onPress={() => app.openSheet('password')} />
-          <Row icon={dark ? 'moon' : 'sun'} label="Apariencia" hint={mode === 'auto' ? 'Según el sistema' : mode === 'dark' ? 'Oscuro' : 'Claro'} onPress={openTheme} />
-          {app.blockedIds.length > 0 && <Row icon="ban" label="Usuarios bloqueados" hint={`${app.blockedIds.length} ${app.blockedIds.length === 1 ? 'persona' : 'personas'}`} onPress={openBlocked} />}
-          <Row icon="logout" label="Cerrar sesión" onPress={askLogout} />
-        </Card>
+      <Reveal index={1}>
+        <TileGrid>
+          {app.isMod && goAdmin && <QuickTile icon="shield" title="Administrar" hint={app.isAdmin ? 'Aprobaciones, miembros, plan' : 'Aprobaciones y código'} badge={pending} tint={0} onPress={goAdmin} />}
+          <QuickTile icon={dark ? 'moon' : 'sun'} title="Apariencia" hint={mode === 'auto' ? 'Según el sistema' : mode === 'dark' ? 'Oscuro' : 'Claro'} tint={2} onPress={openTheme} />
+          <QuickTile icon="lock" title="Contraseña" hint="Cambiar mi contraseña" tint={4} onPress={() => app.openSheet('password')} />
+          {app.blockedIds.length > 0 && <QuickTile icon="ban" title="Bloqueados" hint={`${app.blockedIds.length} ${app.blockedIds.length === 1 ? 'persona' : 'personas'}`} tint={3} onPress={openBlocked} />}
+          <QuickTile icon="logout" title="Cerrar sesión" hint="Salir de este teléfono" tint={3} onPress={askLogout} />
+        </TileGrid>
       </Reveal>
 
       <Reveal index={4}>

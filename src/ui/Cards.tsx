@@ -6,6 +6,8 @@ import { Icon } from './Icon';
 import { Press } from './Motion';
 import { Txt } from './Txt';
 
+const AVATAR_COLORS = ['#5B5FEF', '#D6336C', '#D9780F', '#0F9D6B', '#0A8FB5', '#7C4DDB', '#D64545', '#2F6FDB'];
+
 export function Avatar({ name, size = 40, tint }: { name: string; size?: number; tint?: number }) {
   const { c } = useTheme();
   const initials = name
@@ -15,19 +17,23 @@ export function Avatar({ name, size = 40, tint }: { name: string; size?: number;
     .map((w) => w[0])
     .join('')
     .toUpperCase();
-  const idx = tint ?? (name.length + name.charCodeAt(0)) % c.tints.length;
+  // Color propio por persona: depende de todo el nombre, así dos personas con las mismas iniciales casi nunca coinciden.
+  let h = 0;
+  for (let i = 0; i < name.length; i++) h = (h * 31 + name.charCodeAt(i)) >>> 0;
+  const bg = tint !== undefined ? c.tints[tint % c.tints.length] : AVATAR_COLORS[h % AVATAR_COLORS.length];
+  const fg = tint !== undefined ? c.ink : '#FFFFFF';
   return (
     <View
       style={{
         width: size,
         height: size,
         borderRadius: size / 2,
-        backgroundColor: c.tints[idx],
+        backgroundColor: bg,
         alignItems: 'center',
         justifyContent: 'center',
       }}
     >
-      <Txt v="smallS" style={{ fontSize: size * 0.36, lineHeight: size * 0.44, fontFamily: F.d700 }}>
+      <Txt v="smallS" style={{ fontSize: size * 0.36, lineHeight: size * 0.44, fontFamily: F.d700, color: fg }}>
         {initials}
       </Txt>
     </View>
