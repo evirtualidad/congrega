@@ -71,3 +71,10 @@ Conserva el diseño de la versión oficial (índigo, Bricolage + Figtree, pastel
 - Evento abierto: el detalle es un ticket grande (fecha, hora, lugar y «Confirmar asistencia») y, debajo, la lista «Asistirán» con avatares apilados y «Tú, Ana y 3 más». Cambio de privacidad: ahora cualquier miembro de la congregación ve los nombres de quienes asistirán (no los teléfonos); antes solo líderes y administradores. Migración `20261129_asistentes_visibles.sql` (ya aplicada).
 - Solicitud en revisión: pasos «Enviada → En revisión → Aprobada» con el paso actual animado.
 - Los contadores (me gusta, vistas, oraciones) hacen un pequeño rebote al cambiar.
+
+## Portal v3 (29 nov 2026)
+- Limpieza del modelo viejo: sin plan gratis ni gracia; estados Activa / En prueba / Bloqueada / Suspendida; moneda principal USD.
+- Resumen: bloque «Negocio» (ingreso mensual, pruebas, conversión, por renovar) y «Para atender hoy» con WhatsApp a un toque (pruebas por terminar, renovaciones, exceso de paquete, bloqueadas, sin actividad).
+- Congregaciones: paquete y medidor de miembros por paquete; filtros nuevos; último acceso y último comunicado.
+- Cobros: «Cobros del mes» con quién pagó y quién está pendiente. Mensajes de cobro según la situación, con enlace de PayPal.
+- Migración `portal_resumen_actividad` (último acceso y último comunicado; ya aplicada). Números de menos de 10 dígitos se asumen de Honduras (504).
