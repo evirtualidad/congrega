@@ -327,6 +327,7 @@ type AppCtx = {
   toggleGoing: (id: string) => void;
   /** Solo líderes y administradores: nombres de quienes confirmaron. */
   attendeesOf: (id: string) => Promise<string[]>;
+  attendeeList: (id: string) => Promise<{ id: string; name: string }[]>;
   // miembros
   approveUser: (id: string, role: Role) => Promise<Result>;
   rejectUser: (id: string) => void;
@@ -1129,6 +1130,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           ? supabase.from('evento_asistencias').delete().match({ evento_id: id, usuario_id: me.id })
           : supabase.from('evento_asistencias').insert({ evento_id: id, usuario_id: me.id }),
       );
+    },
+    attendeeList: async (id) => {
+      const { data } = await supabase.rpc('asistentes_evento', { p_id: id });
+      return ((data as { usuario_id: string; nombre: string }[] | null) ?? []).map((x) => ({ id: x.usuario_id, name: x.nombre }));
     },
     attendeesOf: async (id) => {
       const { data } = await supabase.rpc('asistentes_evento', { p_id: id });

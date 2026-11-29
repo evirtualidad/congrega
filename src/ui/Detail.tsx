@@ -2,6 +2,7 @@ import React from 'react';
 import { View } from 'react-native';
 import { Sheet } from './Chrome';
 import { Avatar } from './Cards';
+import { Ticket, TicketAttend } from './Ticket';
 import { ImageCarousel } from './Carousel';
 import { Icon } from './Icon';
 import { Txt } from './Txt';
@@ -146,48 +147,79 @@ function EventDetail({ id }: { id: string }) {
   const app = useApp();
   const e = app.findEvent(id)!;
   const past = eventEnd(e) <= Date.now();
-  const when = `${eventDayLabel(e.startsAt)}, ${fmtDayLong(e.startsAt)}`;
   const hours = `${fmtTime(e.startsAt)}${e.endsAt ? ` a ${fmtTime(e.endsAt)}` : ''}`;
+  const [people, setPeople] = React.useState<{ id: string; name: string }[]>([]);
+  React.useEffect(() => {
+    let alive = true;
+    void app.attendeeList(e.id).then((l) => alive && setPeople(l));
+    return () => {
+      alive = false;
+    };
+  }, [e.id, e.going]); // eslint-disable-line react-hooks/exhaustive-deps
+  const shown = people.slice(0, 6);
+  const rest = Math.max(0, e.going - shown.length);
   return (
     <View style={{ gap: 16 }}>
-      <Txt v="title">{e.title}</Txt>
-      <View style={{ gap: 10, backgroundColor: c.surfaceAlt, borderRadius: 16, padding: 14 }}>
-        <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
-          <Icon name="calendar" size={18} color={c.inkSoft} />
+      <Ticket ts={e.startsAt} dim={past}>
+        <Txt v="title">{e.title}</Txt>
+        <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
+          <Icon name="clock" size={16} color={c.inkSoft} />
           <Txt v="bodyS" style={{ flex: 1 }}>
-            {when}
-          </Txt>
-        </View>
-        <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
-          <Icon name="clock" size={18} color={c.inkSoft} />
-          <Txt v="bodyS" style={{ flex: 1 }}>
-            {hours}
+            {`${eventDayLabel(e.startsAt)}, ${fmtDayLong(e.startsAt)} · ${hours}`}
           </Txt>
         </View>
         {!!e.place && (
-          <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
-            <Icon name="mapPin" size={18} color={c.inkSoft} />
+          <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
+            <Icon name="mapPin" size={16} color={c.inkSoft} />
             <Txt v="bodyS" style={{ flex: 1 }}>
               {e.place}
             </Txt>
           </View>
         )}
-      </View>
-      {e.images.length > 0 && (
-        <>
-          <ImageCarousel images={e.images} onOpen={(i) => app.openViewer(e.images, i)} />
-        </>
-      )}
+        {!past && <TicketAttend e={e} />}
+      </Ticket>
+      {e.images.length > 0 && <ImageCarousel images={e.images} onOpen={(i) => app.openViewer(e.images, i)} />}
       {!!e.body && <Txt color="inkSoft">{e.body}</Txt>}
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
-        {!past && <AttendButton e={e} />}
-        <Txt v="small" color="inkSoft" style={{ flex: 1 }}>
-          {goingText(e, past)}
-        </Txt>
+      <View style={{ gap: 10 }}>
+        <Txt v="h3">{past ? 'Asistieron' : 'Asistirán'}</Txt>
+        {e.going === 0 ? (
+          <Txt v="small" color="inkSoft">
+            {past ? 'Nadie confirmó asistencia.' : 'Sé la primera persona en confirmar.'}
+          </Txt>
+        ) : (
+          <>
+            <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+              {shown.map((u, i) => (
+                <View key={u.id} style={{ marginLeft: i === 0 ? 0 : -10, borderRadius: 24, borderWidth: 2, borderColor: c.bg }}>
+                  <Avatar name={u.name} size={40} />
+                </View>
+              ))}
+              {rest > 0 && (
+                <View style={{ marginLeft: shown.length ? -10 : 0, width: 44, height: 44, borderRadius: 22, backgroundColor: c.surfaceAlt, borderWidth: 2, borderColor: c.bg, alignItems: 'center', justifyContent: 'center' }}>
+                  <Txt v="smallS">+{rest}</Txt>
+                </View>
+              )}
+            </View>
+            <Txt v="small" color="inkSoft">
+              {people.length > 0 ? attendeeNames(people.map((u) => u.name), e.iGo, e.going) : goingText(e, past)}
+            </Txt>
+          </>
+        )}
       </View>
       <Txt v="tiny" color="inkFaint">
         Publicado por {e.authorName}
       </Txt>
     </View>
   );
+}
+
+/** "Tú, Ana y 3 más" (la API devuelve primero a quien consulta). */
+function attendeeNames(names: string[], iGo: boolean, total: number) {
+  const first = (n: string) => n.split(' ')[0];
+  const list = names.map(first);
+  if (iGo && list.length) list[0] = 'Tú';
+  const head = list.slice(0, 2);
+  const more = total - head.length;
+  if (more > 0) return `${head.join(', ')} y ${more} ${more === 1 ? 'más' : 'más'}`;
+  return head.length === 2 ? `${head[0]} y ${head[1]}` : head[0];
 }

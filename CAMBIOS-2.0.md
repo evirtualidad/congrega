@@ -68,3 +68,6 @@ Conserva el diseño de la versión oficial (índigo, Bricolage + Figtree, pastel
 - Comunicados y Peticiones: la imagen sube bajo el encabezado; las publicaciones fijadas llevan borde y barra de acento. El botón flotante «Nuevo…» usa el amarillo de los tickets.
 - Perfil: cabecera oscura con avatar con anillo amarillo, rol, teléfono y congregación; accesos en cuadrícula (Administrar, Apariencia, Contraseña, Bloqueados, Cerrar sesión).
 - Administrar: «Tu paquete» como tarjeta protagonista (nombre, precio, medidor de miembros) y accesos en cuadrícula (Aprobación, Miembros, Grupos y cargos).
+- Evento abierto: el detalle es un ticket grande (fecha, hora, lugar y «Confirmar asistencia») y, debajo, la lista «Asistirán» con avatares apilados y «Tú, Ana y 3 más». Cambio de privacidad: ahora cualquier miembro de la congregación ve los nombres de quienes asistirán (no los teléfonos); antes solo líderes y administradores. Migración `20261129_asistentes_visibles.sql` (ya aplicada).
+- Solicitud en revisión: pasos «Enviada → En revisión → Aprobada» con el paso actual animado.
+- Los contadores (me gusta, vistas, oraciones) hacen un pequeño rebote al cambiar.

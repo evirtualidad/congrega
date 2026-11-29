@@ -105,9 +105,11 @@ export function Stat({
       <PopOnChange trigger={on}>
         {render ? render(color) : <Icon name={icon!} size={22} color={color} fill={on && icon === 'heart' ? onColor : 'none'} stroke={on ? 2.2 : 1.9} />}
       </PopOnChange>
-      <Txt v="smallS" style={{ color }}>
-        {text ?? count}
-      </Txt>
+      <PopOnChange trigger={count}>
+        <Txt v="smallS" style={{ color }}>
+          {text ?? count}
+        </Txt>
+      </PopOnChange>
     </>
   );
   const style = { minHeight: 36, flexDirection: 'row' as const, alignItems: 'center' as const, gap: 7, paddingRight: 4 };
