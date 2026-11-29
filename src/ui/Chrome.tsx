@@ -248,12 +248,12 @@ export function Fab({ label, icon = 'plus', onPress }: { label: string; icon?: I
             width: 30,
             height: 30,
             borderRadius: 15,
-            backgroundColor: c.accent,
+            backgroundColor: '#FFD23F',
             alignItems: 'center',
             justifyContent: 'center',
           }}
         >
-          <Icon name={icon} size={18} color={c.accentInk} stroke={2.4} />
+          <Icon name={icon} size={18} color="#1A1A1A" stroke={2.4} />
         </View>
         <Txt v="btn" style={{ color: c.bg }}>
           {label}

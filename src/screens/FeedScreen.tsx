@@ -236,7 +236,7 @@ export function AnnouncementCard({ a }: { a: Announcement }) {
   const open = () => app.openDetail('announcement', a.id);
 
   return (
-    <PostCard onOpen={open} label={`Abrir comunicado ${a.title}`}>
+    <PostCard onOpen={open} label={`Abrir comunicado ${a.title}`} pinned={a.pinnedAt != null}>
       <PostHeader
         avatar={<Avatar name={author?.name ?? '?'} size={40} />}
         name={author?.name ?? ''}
@@ -245,6 +245,7 @@ export function AnnouncementCard({ a }: { a: Announcement }) {
         onMenu={openMenu}
         menuLabel="Opciones del comunicado"
       />
+      <Gallery images={a.images} onOpen={open} />
       <View style={{ gap: 4 }}>
         <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 8 }}>
           {!read && <View style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: c.accent, marginTop: 9 }} />}
@@ -256,7 +257,6 @@ export function AnnouncementCard({ a }: { a: Announcement }) {
           {a.body}
         </Txt>
       </View>
-      <Gallery images={a.images} onOpen={open} />
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 18 }}>
         <Stat icon="heart" count={a.likeCount} on={liked} onColor={c.danger} label={liked ? 'Quitar me gusta' : 'Me gusta'} onPress={() => app.toggleLike(a.id)} />
         <Stat icon="eye" count={a.readCount} on={read} onColor={c.success} label="Personas que lo vieron" />

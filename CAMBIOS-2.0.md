@@ -61,3 +61,13 @@ Conserva el diseño de la versión oficial (índigo, Bricolage + Figtree, pastel
 ## Dock anclado (29 nov 2026)
 - El dock ya no flota: es una barra oscura pegada al borde inferior (más baja: ~76 px) y el contenido de la app la cubre con las esquinas inferiores redondeadas (redondeo inverso, como la referencia). Conserva la píldora animada. Ya no se reserva espacio debajo del contenido, así que todas las pantallas ganan ~90 px.
 - La sección «Calendario» pasa a llamarse «Eventos» (pestaña y encabezado).
+
+## Estética 3 (29 nov 2026)
+- Contraste (modo oscuro y claro): superficies oscuras más claras que el fondo, texto tenue más legible, bordes más visibles.
+- Avatares con color propio por persona (según el nombre completo) e iniciales blancas.
+- Comunicados y Peticiones: la imagen sube bajo el encabezado; las publicaciones fijadas llevan borde y barra de acento. El botón flotante «Nuevo…» usa el amarillo de los tickets.
+- Perfil: cabecera oscura con avatar con anillo amarillo, rol, teléfono y congregación; accesos en cuadrícula (Administrar, Apariencia, Contraseña, Bloqueados, Cerrar sesión).
+- Administrar: «Tu paquete» como tarjeta protagonista (nombre, precio, medidor de miembros) y accesos en cuadrícula (Aprobación, Miembros, Grupos y cargos).
+- Evento abierto: el detalle es un ticket grande (fecha, hora, lugar y «Confirmar asistencia») y, debajo, la lista «Asistirán» con avatares apilados y «Tú, Ana y 3 más». Cambio de privacidad: ahora cualquier miembro de la congregación ve los nombres de quienes asistirán (no los teléfonos); antes solo líderes y administradores. Migración `20261129_asistentes_visibles.sql` (ya aplicada).
+- Solicitud en revisión: pasos «Enviada → En revisión → Aprobada» con el paso actual animado.
+- Los contadores (me gusta, vistas, oraciones) hacen un pequeño rebote al cambiar.

@@ -76,6 +76,41 @@ export function PendingScreen() {
       </Reveal>
 
       <Reveal index={3}>
+      <View style={{ marginTop: 22, flexDirection: 'row', alignItems: 'flex-start' }}>
+        {[
+          { label: 'Enviada', state: 'done' as const },
+          { label: 'En revisión', state: 'now' as const },
+          { label: 'Aprobada', state: 'next' as const },
+        ].map((st, i) => (
+          <React.Fragment key={st.label}>
+            {i > 0 && <View style={{ flex: 1, height: 2, marginTop: 15, backgroundColor: st.state === 'next' ? c.line : c.accent, opacity: st.state === 'next' ? 1 : 0.6 }} />}
+            <View style={{ alignItems: 'center', gap: 6, width: 76 }}>
+              <Animated.View
+                style={{
+                  width: 32,
+                  height: 32,
+                  borderRadius: 16,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  backgroundColor: st.state === 'done' ? c.accent : st.state === 'now' ? c.accentSoft : c.surfaceAlt,
+                  borderWidth: st.state === 'now' ? 2 : 0,
+                  borderColor: c.accent,
+                  transform: st.state === 'now' ? [{ scale: breathe.interpolate({ inputRange: [0, 1], outputRange: [0.94, 1.08] }) }] : [],
+                }}
+              >
+                {st.state === 'done' && <Icon name="check" size={18} color={c.accentInk} stroke={2.6} />}
+                {st.state === 'now' && <Icon name="clock" size={16} color={c.accent} stroke={2.2} />}
+              </Animated.View>
+              <Txt v="tiny" color={st.state === 'next' ? 'inkFaint' : 'ink'} align="center">
+                {st.label}
+              </Txt>
+            </View>
+          </React.Fragment>
+        ))}
+      </View>
+      </Reveal>
+
+      <Reveal index={4}>
       <View
         style={{
           marginTop: 22,
@@ -98,7 +133,7 @@ export function PendingScreen() {
       </Reveal>
 
       <View style={{ flex: 1 }} />
-      <Reveal index={4} style={{ gap: 12 }}>
+      <Reveal index={5} style={{ gap: 12 }}>
         <Button
           label="Actualizar estado"
           icon="refresh"

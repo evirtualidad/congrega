@@ -17,7 +17,7 @@ export function Ticket({ ts, dim, children }: { ts: number; dim?: boolean; child
   const { c, dark } = useTheme();
   const today = sameDay(ts, Date.now());
   const d = new Date(ts);
-  const bg = dark ? '#262830' : '#FFFFFF';
+  const bg = dark ? c.surfaceAlt : '#FFFFFF';
   const dash = dark ? 'rgba(255,255,255,0.22)' : 'rgba(20,21,27,0.18)';
   return (
     <View
