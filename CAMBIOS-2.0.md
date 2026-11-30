@@ -71,3 +71,21 @@ Conserva el diseño de la versión oficial (índigo, Bricolage + Figtree, pastel
 - Evento abierto: el detalle es un ticket grande (fecha, hora, lugar y «Confirmar asistencia») y, debajo, la lista «Asistirán» con avatares apilados y «Tú, Ana y 3 más». Cambio de privacidad: ahora cualquier miembro de la congregación ve los nombres de quienes asistirán (no los teléfonos); antes solo líderes y administradores. Migración `20261129_asistentes_visibles.sql` (ya aplicada).
 - Solicitud en revisión: pasos «Enviada → En revisión → Aprobada» con el paso actual animado.
 - Los contadores (me gusta, vistas, oraciones) hacen un pequeño rebote al cambiar.
+
+## Portal: eliminar congregaciones y administradores (29 nov 2026)
+- Los administradores no cargaban porque el teléfono está protegido por columna; ahora se leen con funciones del portal (`portal_admins`, `portal_miembros`).
+- Cambio de administrador: nombrar a un miembro actual (los administradores actuales pasan a líder o miembro, o siguen), crear una cuenta nueva de administrador, o quitar el nivel a uno (siempre queda al menos uno).
+- Eliminar congregación (solo si está suspendida; hay que escribir su nombre): se bloquea el acceso de inmediato y se borra todo a los 30–31 días (cron diario). Se puede restaurar antes. Los pagos se conservan sin datos personales. Respaldo CSV de miembros antes de borrar.
+- Una congregación eliminada no deja entrar a nadie. Suspender (activa=false) sigue sin bloquear a quienes ya tienen cuenta: solo impide registros nuevos.
+- Migración `20261129_eliminar_congregacion_admins.sql` (ya aplicada).
+
+## Portal v3 (29 nov 2026)
+- Limpieza del modelo viejo: sin plan gratis ni gracia; estados Activa / En prueba / Bloqueada / Suspendida; moneda principal USD.
+- Resumen: bloque «Negocio» (ingreso mensual, pruebas, conversión, por renovar) y «Para atender hoy» con WhatsApp a un toque (pruebas por terminar, renovaciones, exceso de paquete, bloqueadas, sin actividad).
+- Congregaciones: paquete y medidor de miembros por paquete; filtros nuevos; último acceso y último comunicado.
+- Cobros: «Cobros del mes» con quién pagó y quién está pendiente. Mensajes de cobro según la situación, con enlace de PayPal.
+- Migración `portal_resumen_actividad` (último acceso y último comunicado; ya aplicada). Números de menos de 10 dígitos se asumen de Honduras (504).
+
+## Portal: panel de congregación reorganizado
+- Panel más ancho con pestañas: Resumen, Cobros, Administradores y Ajustes (con zona de peligro).
+- Dos columnas en pantallas grandes; una sola en móvil. Aviso de bloqueo siempre visible arriba.

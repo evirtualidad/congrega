@@ -188,7 +188,7 @@ button.tr:hover{background:var(--card2)}
 
 /* panel */
 .scrim{position:fixed;inset:0;background:var(--scrim);z-index:20;animation:fade .2s}
-.panel{position:fixed;top:12px;right:12px;bottom:12px;width:min(580px,calc(100% - 24px));background:var(--frame);border:1px solid var(--line);border-radius:26px;z-index:21;overflow:auto;box-shadow:var(--shadow);animation:slide .28s cubic-bezier(.2,.8,.2,1);padding-bottom:26px}
+.panel{position:fixed;top:12px;right:12px;bottom:12px;width:min(980px,calc(100% - 24px));background:var(--frame);border:1px solid var(--line);border-radius:26px;z-index:21;overflow:auto;box-shadow:var(--shadow);animation:slide .28s cubic-bezier(.2,.8,.2,1);padding-bottom:26px}
 @keyframes slide{from{transform:translateX(36px);opacity:0}}
 @keyframes fade{from{opacity:0}}
 .panel header{position:sticky;top:0;background:var(--frame);padding:20px 22px 14px;border-bottom:1px solid var(--line);display:flex;gap:12px;align-items:flex-start;z-index:2}
@@ -261,6 +261,34 @@ textarea{resize:vertical;min-height:64px}
   .inline input{width:100%}
 }
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.st.eliminada{border-style:dashed;color:var(--mut);background-image:repeating-linear-gradient(135deg,var(--hatch) 0 1px,transparent 1px 4px)}
+.danger{border:1px solid var(--line2);border-radius:20px;padding:14px 16px;margin-top:6px}
+.danger h4{font-size:14px;margin-bottom:4px}
+.sub{font-size:13px;color:var(--mut);margin:12px 0 6px;font-weight:700}
+
+.tiles.t4{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media(max-width:1100px){.tiles.t4{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.tiles.t4{grid-template-columns:1fr}}
+.act-g{margin-top:14px}
+.act-g h3{font-size:14px;margin-bottom:6px;display:flex;align-items:center;gap:8px}
+.act-g h3 .n{border:1px solid var(--line2);border-radius:999px;padding:1px 9px;font-size:12px}
+.act-r{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 14px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.act-r b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.act-r .mut{font-size:12.5px}
+.act-r .acts{margin:0;justify-content:flex-end}
+@media(max-width:700px){.act-r{grid-template-columns:1fr}.act-r .acts{justify-content:flex-start}}
+.pk{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.tabs{position:sticky;top:var(--hh,78px);z-index:2;background:var(--frame);display:flex;gap:4px;padding:8px 22px 0;border-bottom:1px solid var(--line);overflow-x:auto}
+.tabs button{background:none;border:0;border-bottom:2px solid transparent;padding:10px 12px;font:inherit;font-weight:700;color:var(--mut);cursor:pointer;white-space:nowrap;display:flex;gap:6px;align-items:center}
+.tabs button[aria-selected=true]{color:var(--fg);border-bottom-color:var(--fg)}
+.tabs button:focus-visible{outline:2px solid var(--fg);outline-offset:-2px;border-radius:8px}
+.tabs .n{border:1px solid var(--line2);border-radius:999px;padding:0 7px;font-size:11.5px}
+.pane{padding:18px 22px 28px}
+.pane .sec{padding:0}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px;align-items:start}
+.cols>*{min-width:0}
+.pane .lockw{padding:14px 22px 0}
+@media(max-width:820px){.cols{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -274,7 +302,7 @@ const SUPABASE_KEY = 'sb_publishable_jlFt1IdNJINQYh0GgM6bmQ_yxHxSW69';
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: true, autoRefreshToken: true } });
 
 const $app = document.getElementById('app');
-const S = { cong: [], pagos: [], paquetes: [], view: 'dash', filter: 'all', q: '', sel: null, admins: [], mes: null, email: '' };
+const S = { cong: [], elim: [], miembros: [], pagos: [], paquetes: [], view: 'dash', filter: 'all', q: '', sel: null, tab: 'resumen', admins: [], mes: null, email: '' };
 const DAY = 86400000;
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const fmtDate = (d) => (d ? new Date(/^\d{4}-\d{2}-\d{2}$/.test(d) ? d + 'T12:00:00' : d).toLocaleDateString('es', { day: 'numeric', month: 'short', year: 'numeric' }) : '—');
@@ -282,7 +310,6 @@ const money = (n, cur) => `${Number(n).toLocaleString('es', { minimumFractionDig
 const daysLeft = (d) => Math.ceil((new Date(d) - Date.now()) / DAY);
 const toDateInput = (d) => (d ? new Date(new Date(d).getTime() - new Date(d).getTimezoneOffset() * 60000).toISOString().slice(0, 10) : '');
 const todayInput = () => toDateInput(new Date());
-const enGracia = (c) => c.plan === 'gratis' && c.gracia_hasta && new Date(c.gracia_hasta) > new Date();
 const initials = (n) => String(n || '?').split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
 
 const I = {
@@ -386,7 +413,8 @@ async function loadAll() {
   if (k.error) throw k.error;
   S.paquetes = k.data ?? [];
   if (p.error) throw p.error;
-  S.cong = r.data ?? [];
+  S.cong = (r.data ?? []).filter((c) => !c.eliminada_en);
+  S.elim = (r.data ?? []).filter((c) => c.eliminada_en);
   S.pagos = p.data ?? [];
 }
 const paq = (k) => S.paquetes.find((x) => x.clave === k);
@@ -395,15 +423,15 @@ async function reload() { await loadAll(); render(); }
 
 /* ───────── datos derivados ───────── */
 const state = (c) => {
+  if (c.eliminada_en) return 'eliminada';
   if (!c.activa) return 'off';
   if (c.solo_lectura) return 'lectura';
   if (c.plan === 'premium' && c.en_prueba) return 'prueba';
-  if (enGracia(c)) return 'gracia';
   if (c.plan === 'premium') return 'premium';
   return 'gratis';
 };
 const porVencer = (c) => c.activa && c.plan === 'premium' && c.plan_vence_en && daysLeft(c.plan_vence_en) <= 15;
-const alDia = (c) => c.activa && !c.solo_lectura && !enGracia(c) && !(c.plan === 'premium' && c.plan_vence_en && daysLeft(c.plan_vence_en) <= 5);
+const alDia = (c) => c.activa && !c.solo_lectura && !(c.plan === 'premium' && c.plan_vence_en && daysLeft(c.plan_vence_en) <= 5);
 const monthKey = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
 const monthName = (k, long) => new Date(k + '-15').toLocaleDateString('es', long ? { month: 'long', year: 'numeric' } : { month: 'short' }).replace('.', '');
 function last7() {
@@ -414,7 +442,8 @@ function last7() {
 function mainCurrency() {
   const by = {};
   S.pagos.forEach((p) => (by[p.moneda] = (by[p.moneda] || 0) + 1));
-  return Object.entries(by).sort((a, b) => b[1] - a[1])[0]?.[0] ?? 'USD';
+  if (!S.pagos.length || by.USD) return 'USD';  // los precios son en dólares
+  return Object.entries(by).sort((a, b) => b[1] - a[1])[0][0];
 }
 const sumMonth = (k, cur) => S.pagos.filter((p) => p.fecha_pago.startsWith(k) && p.moneda === cur).reduce((s, p) => s + Number(p.monto), 0);
 const cntMonth = (k) => S.pagos.filter((p) => p.fecha_pago.startsWith(k)).length;
@@ -429,6 +458,42 @@ function deltaChip(now, prev) {
   if (!prev) return `<span class="delta">${ico('up')}nuevo</span>`;
   const p = ((now - prev) / prev) * 100;
   return `<span class="delta ${p < 0 ? 'dn' : ''}">${ico(p < 0 ? 'down' : 'up')}${p > 0 ? '+' : ''}${p.toFixed(1).replace('.', ',')}%</span>`;
+}
+
+/* ───────── negocio: ingresos, pruebas, conversión, actividad ───────── */
+const pagando = (c) => c.activa && c.plan === 'premium' && !c.en_prueba && !c.solo_lectura;
+const precioMes = (c) => Number(paq(c.paquete)?.precio_usd ?? 0);
+const mrr = () => S.cong.filter(pagando).reduce((t, c) => t + precioMes(c), 0);
+const pruebaActiva = (c) => c.activa && c.en_prueba && !c.solo_lectura;
+const pruebaPorTerminar = (c) => pruebaActiva(c) && c.plan_vence_en && daysLeft(c.plan_vence_en) <= 3;
+const porRenovar = (c) => pagando(c) && c.plan_vence_en && daysLeft(c.plan_vence_en) <= 7;
+const sinActividad = (c) => c.activa && !c.solo_lectura && (!c.ultimo_acceso || (Date.now() - new Date(c.ultimo_acceso)) / DAY > 14);
+const ago = (d) => { if (!d) return 'Nunca'; const n = Math.floor((Date.now() - new Date(d)) / DAY); return n <= 0 ? 'Hoy' : n === 1 ? 'Ayer' : `hace ${n} días`; };
+function conversion() {
+  const pagaron = S.cong.filter((c) => S.pagos.some((p) => p.congregacion_id === c.id)).length;
+  const perdidas = S.cong.filter((c) => !c.en_prueba && c.solo_lectura && !S.pagos.some((p) => p.congregacion_id === c.id)).length;
+  const total = pagaron + perdidas;
+  return { pagaron, total, pct: total ? Math.round((pagaron / total) * 100) : null };
+}
+/* WhatsApp: si el número trae menos de 10 dígitos se asume Honduras (504). */
+const waDigits = (t) => { const d = String(t || '').replace(/\D/g, ''); return d.length >= 10 ? d : d ? '504' + d : ''; };
+const waUrl = (c, text) => `https://wa.me/${waDigits(c.admin_telefono)}?text=${encodeURIComponent(text)}`;
+function msgCobro(c) {
+  const quien = c.admin_nombre ? c.admin_nombre.split(' ')[0] : 'hola';
+  const k = paq(over(c) ? c.paquete_sugerido : c.paquete);
+  const link = k?.enlace_1m ? `\nPuedes pagar aquí: ${k.enlace_1m}` : '';
+  const oferta = k ? `paquete ${k.nombre} (${k.miembros_max ? 'hasta ' + k.miembros_max + ' miembros' : 'más de 400 miembros'}), ${k.miembros_max ? '' : 'desde '}US$ ${Number(k.precio_usd)} al mes` : '';
+  if (c.solo_lectura) return `Hola ${quien}, ${c.en_prueba ? 'la prueba de 14 días' : 'la suscripción'} de ${c.nombre} en Congrega terminó y la app está bloqueada para toda la congregación. Para volver a usarla solo falta activar el ${oferta}.${link}\nCuando pagues, avísame y la activo.`;
+  if (c.en_prueba) return `Hola ${quien}, la prueba de ${c.nombre} en Congrega termina ${c.plan_vence_en ? 'el ' + fmtDate(c.plan_vence_en) : 'pronto'}. Para seguir usando la app sin interrupciones: ${oferta}. Con 6 meses pagas 5 y con 12 meses pagas 10.${link}\nCuando pagues, avísame y la activo.`;
+  if (over(c)) return `Hola ${quien}, ${c.nombre} ya tiene ${c.miembros} miembros activos y su paquete incluye hasta ${paq(c.paquete)?.miembros_max}. La app sigue funcionando sin problema; en tu próximo pago te conviene el ${oferta}.${link}`;
+  if (c.plan === 'premium' && c.plan_vence_en) return `Hola ${quien}, te recuerdo que la suscripción de ${c.nombre} en Congrega vence el ${fmtDate(c.plan_vence_en)}. Para renovar: ${oferta}.${link}\nCuando pagues, avísame y la renuevo.`;
+  return `Hola ${quien}, ¿te gustaría activar Congrega para ${c.nombre}? Con gusto te cuento cómo funciona.`;
+}
+function actionGroup(title, list, why) {
+  if (!list.length) return '';
+  return `<div class="act-g"><h3>${esc(title)} <span class="n num">${list.length}</span></h3>
+    ${list.map((c) => `<div class="act-r"><div style="min-width:0"><b>${esc(c.nombre)}</b><span class="mut">${esc(why(c))}</span></div>
+      <div class="acts"><button class="btn sm" data-wa="${c.id}">WhatsApp</button><button class="btn s sm" data-cp="${c.id}">Copiar</button><button class="btn s sm" data-open="${c.id}">Abrir</button></div></div>`).join('')}</div>`;
 }
 
 /* ───────── estructura ───────── */
@@ -473,7 +538,7 @@ document.addEventListener('keydown', (e) => {
 
 function render() {
   $app.querySelectorAll('.nb[data-v]').forEach((b) => b.setAttribute('aria-current', b.dataset.v === S.view ? 'page' : 'false'));
-  const nPv = S.cong.filter(porVencer).length, nEx = S.cong.filter((c) => c.solo_lectura || enGracia(c)).length;
+  const nPv = S.cong.filter(porVencer).length + S.cong.filter(pruebaPorTerminar).length, nEx = S.cong.filter((c) => c.solo_lectura).length;
   const d = $app.querySelector('[data-dot="cong"]'); if (d) d.classList.toggle('hide', !(nPv || nEx));
   const main = document.getElementById('main');
   main.innerHTML = S.view === 'dash' ? viewDash() : S.view === 'cong' ? viewCong() : S.view === 'cobros' ? viewCobros() : viewNueva();
@@ -494,12 +559,15 @@ function viewDash() {
   const idx = Math.max(0, months.indexOf(k));
   const kv = sumMonth(k, cur);
 
-  const n = S.cong.length, prem = S.cong.filter((c) => c.plan === 'premium' && c.activa).length;
-  const risk = S.cong.filter((c) => c.solo_lectura || enGracia(c)).length;
-  const free = Math.max(0, n - prem - risk);
+  const n = S.cong.length;
+  const act = S.cong.filter(pagando).length, tri = S.cong.filter(pruebaActiva).length;
+  const risk = S.cong.filter((c) => c.activa && c.solo_lectura).length;
   const pct = (x) => (n ? Math.round((x / n) * 100) : 0);
   const next = S.cong.filter(porVencer).sort((a, b) => new Date(a.plan_vence_en) - new Date(b.plan_vence_en))[0];
   const okN = S.cong.filter(alDia).length, okP = n ? Math.round((okN / n) * 100) : 0;
+  const cv = conversion(), renov = S.cong.filter(porRenovar), fin = S.cong.filter(pruebaPorTerminar);
+  const excede = S.cong.filter((c) => c.activa && over(c)), quieta = S.cong.filter(sinActividad);
+  const renovSum = renov.reduce((t, c) => t + precioMes(c), 0);
   const bw = (x) => `flex:${Math.max(x, 8)} 1 0`;  // las barras nunca desaparecen aunque valgan 0
 
   const tiles = [
@@ -507,10 +575,33 @@ function viewDash() {
     ['receipt', 'Pagos', String(cntMonth(k)), cntMonth(k), cntMonth(pk)],
     ['spark', 'Nuevas', String(newMonth(k)), newMonth(k), newMonth(pk)],
   ];
+  const negocio = [
+    ['coin', 'Ingreso mensual', `US$ ${mrr().toLocaleString('es')}`, `${act} ${act === 1 ? 'suscripción' : 'suscripciones'}`],
+    ['spark', 'En prueba', String(tri), `${fin.length} terminan en 3 días`],
+    ['up', 'Conversión', cv.pct === null ? '—' : `${cv.pct}%`, cv.total ? `${cv.pagaron} de ${cv.total} pagaron` : 'sin pruebas cerradas'],
+    ['receipt', 'Por renovar', String(renov.length), renov.length ? `≈ US$ ${renovSum}` : 'nada en 7 días'],
+  ];
+  const acciones = [
+    actionGroup('Pruebas por terminar', fin, (c) => `Termina ${fmtDate(c.plan_vence_en)} · ${c.miembros} miembros`),
+    actionGroup('Por renovar', renov, (c) => `Vence ${fmtDate(c.plan_vence_en)} · ${paq(c.paquete)?.nombre ?? ''}`),
+    actionGroup('Superan su paquete', excede, (c) => `${c.miembros} miembros en ${paq(c.paquete)?.nombre ?? c.paquete}, sugerido ${paq(c.paquete_sugerido)?.nombre ?? ''}`),
+    actionGroup('Bloqueadas sin pagar', S.cong.filter((c) => c.activa && c.solo_lectura), (c) => `${c.en_prueba ? 'La prueba terminó' : 'Venció'} ${fmtDate(c.plan_vence_en)}`),
+    actionGroup('Sin actividad reciente', quieta, (c) => `Último acceso: ${ago(c.ultimo_acceso)} · último comunicado: ${ago(c.ultimo_comunicado)}`),
+  ].join('');
   return `
   <div class="head"><h1>Resumen</h1>
     <button class="btn s" data-act="export">${ico('dl')}Exportar CSV</button>
     <button class="btn" data-v2="nueva">${ico('plus')}Nueva congregación</button></div>
+  <section class="card" style="margin-bottom:16px">
+    <div class="ct"><h2>Negocio</h2><span class="chip">en dólares</span></div>
+    <div class="tiles t4">${negocio.map(([ic, t, v, a]) => `
+      <div class="tile"><div class="tl"><span>${t}</span><span class="ic">${ico(ic)}</span></div>
+      <div class="v num">${v}</div><span class="delta">${esc(a)}</span></div>`).join('')}</div>
+  </section>
+  <section class="card" style="margin-bottom:16px">
+    <div class="ct"><h2>Para atender hoy</h2></div>
+    ${acciones || '<div class="empty">Todo en orden: no hay pruebas por terminar, renovaciones cercanas ni congregaciones por atender.</div>'}
+  </section>
   <div class="grid">
     <div class="col">
       <section class="card">
@@ -534,11 +625,12 @@ function viewDash() {
     </div>
     <div class="col">
       <section class="card">
-        <div class="ct"><h2>Planes</h2><button class="btn s sm" data-v2="cong">Ver todas</button></div>
-        <div class="planbars"><div class="pb a" style="${bw(pct(prem))}">${pct(prem)}%</div><div class="pb b" style="${bw(pct(free))}">${pct(free)}%</div><div class="pb c hatch" style="${bw(pct(risk))}">${pct(risk)}%</div></div>
-        <div class="planlbl"><span><i class="a"></i>Premium · ${prem}</span><span><i></i>Gratis · ${free}</span><span><i class="c"></i>En riesgo · ${risk}</span></div>
-        <div class="planbig"><div class="n num">${pct(prem)}%</div><span class="chip">${ico('up')}${S.cong.filter(porVencer).length} por vencer</span></div>
-        <p class="note">${next ? `Próximo vencimiento: <b style="color:var(--fg)">${esc(next.nombre)}</b> en ${Math.max(0, daysLeft(next.plan_vence_en))} días.` : 'Ningún premium vence en los próximos 15 días.'}</p>
+        <div class="ct"><h2>Suscripciones</h2><button class="btn s sm" data-v2="cong">Ver todas</button></div>
+        <div class="planbars"><div class="pb a" style="${bw(pct(act))}">${pct(act)}%</div><div class="pb b" style="${bw(pct(tri))}">${pct(tri)}%</div><div class="pb c hatch" style="${bw(pct(risk))}">${pct(risk)}%</div></div>
+        <div class="planlbl"><span><i class="a"></i>Activas · ${act}</span><span><i></i>En prueba · ${tri}</span><span><i class="c"></i>Bloqueadas · ${risk}</span></div>
+        <div class="planbig"><div class="n num">${pct(act)}%</div><span class="chip">${ico('up')}${S.cong.filter(porVencer).length} por vencer</span></div>
+        <div class="pk">${S.paquetes.map((k) => `<span class="chip">${esc(k.nombre)} · ${S.cong.filter((c) => c.activa && c.paquete === k.clave).length}</span>`).join('')}</div>
+        <p class="note">${next ? `Próximo vencimiento: <b style="color:var(--fg)">${esc(next.nombre)}</b> en ${Math.max(0, daysLeft(next.plan_vence_en))} días.` : 'Ninguna suscripción vence en los próximos 15 días.'}</p>
       </section>
       <section class="card">
         <div class="ct"><h2>Salud de cobro</h2></div>
@@ -569,41 +661,44 @@ function gauge(p) {
 
 /* ───────── congregaciones ───────── */
 function filterSelect() {
-  const o = [['all', 'Todas'], ['premium', 'Premium'], ['gratis', 'Sin suscripción'], ['porvencer', 'Por vencer'], ['excedidas', 'Bloqueadas'], ['off', 'Suspendidas']];
+  const o = [['all', 'Todas'], ['activas', 'Activas'], ['prueba', 'En prueba'], ['porvencer', 'Por vencer'], ['bloqueadas', 'Bloqueadas'], ['excedidas', 'Superan paquete'], ['inactivas', 'Sin actividad'], ['off', 'Suspendidas'], ['eliminadas', 'Eliminadas']];
   return `<select class="sel" id="flt" aria-label="Filtrar">${o.map(([v, l]) => `<option value="${v}" ${S.filter === v ? 'selected' : ''}>${l}</option>`).join('')}</select>`;
 }
 function filtered() {
   const norm = (t) => String(t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();  // sin acentos
   const q = norm(S.q.trim());
-  let l = S.cong.filter((c) => {
+  let l = (S.filter === 'eliminadas' ? S.elim : S.cong).filter((c) => {
     if (q && !norm(`${c.nombre} ${c.ciudad ?? ''} ${c.codigo} ${c.admin_nombre ?? ''} ${c.admin_telefono ?? ''}`).includes(q)) return false;
-    if (S.filter === 'premium') return c.plan === 'premium';
-    if (S.filter === 'gratis') return c.plan === 'gratis';
-    if (S.filter === 'porvencer') return porVencer(c);
+    if (S.filter === 'activas') return pagando(c);
+    if (S.filter === 'prueba') return pruebaActiva(c);
+    if (S.filter === 'porvencer') return porVencer(c) || pruebaPorTerminar(c);
+    if (S.filter === 'bloqueadas') return c.activa && c.solo_lectura;
+    if (S.filter === 'excedidas') return c.activa && over(c);
+    if (S.filter === 'inactivas') return sinActividad(c);
     if (S.filter === 'off') return !c.activa;
-    if (S.filter === 'excedidas') return c.solo_lectura || enGracia(c) || (c.plan === 'gratis' && c.miembros > c.limite_miembros);
+    if (S.filter === 'eliminadas') return true;
     return true;
   });
   if (S.filter === 'porvencer') l = l.sort((a, b) => new Date(a.plan_vence_en) - new Date(b.plan_vence_en));
   return l;
 }
 function venceCell(c) {
+  if (c.eliminada_en) { const d = Math.max(0, daysLeft(new Date(new Date(c.eliminada_en).getTime() + 30 * DAY))); return `<b>Se borra en ${d} ${d === 1 ? 'día' : 'días'}</b><span class="mut"> · eliminada ${fmtDate(c.eliminada_en)}</span>`; }
   if (c.solo_lectura) return `<b>Bloqueada</b><span class="mut"> · sin suscripción desde ${fmtDate(c.plan_vence_en)}</span>`;
-  if (enGracia(c)) { const d = daysLeft(c.gracia_hasta); return `<b>Gracia: ${d} ${d === 1 ? 'día' : 'días'}</b><span class="mut"> · ${fmtDate(c.gracia_hasta)}</span><span class="mini risk"><i style="width:${Math.max(6, (d / 10) * 100)}%"></i></span>`; }
   if (c.plan !== 'premium') return `<span class="mut">Sin suscripción</span>`;
   if (!c.plan_vence_en) return `<span class="mut">Sin vencimiento</span>`;
   const d = daysLeft(c.plan_vence_en);
   return `<b>${c.en_prueba ? 'Prueba: ' : ''}${d <= 0 ? 'Vence hoy' : `${d} ${d === 1 ? 'día' : 'días'}`}</b><span class="mut"> · ${fmtDate(c.plan_vence_en)}</span><span class="mini ${d <= 5 ? 'risk' : ''}"><i style="width:${Math.max(6, Math.min(100, (d / 90) * 100))}%"></i></span>`;
 }
 function usoCell(c) {
-  const free = c.plan !== 'premium', pct = Math.min(100, (c.miembros / Math.max(1, c.limite_miembros)) * 100);
-  return `<b class="num">${c.miembros}</b>${free ? `<span class="mut num"> / ${c.limite_miembros}</span>` : ''}<span class="mut"> miembros</span>${free ? `<span class="mini ${pct >= 90 ? 'risk' : ''}"><i style="width:${pct}%"></i></span>` : ''}`;
+  const k = paq(c.paquete), max = k?.miembros_max, pct = max ? Math.min(100, (c.miembros / max) * 100) : 12;
+  return `<b class="num">${c.miembros}</b>${max ? `<span class="mut num"> / ${max}</span>` : ''}<span class="mut"> · ${esc(k?.nombre ?? c.paquete)}</span><span class="mini ${over(c) ? 'risk' : ''}"><i style="width:${pct}%"></i></span>`;
 }
-const ST = { premium: 'Premium', prueba: 'En prueba', gratis: 'Sin suscripción', gracia: 'En gracia', lectura: 'Bloqueada', off: 'Suspendida' };
+const ST = { premium: 'Activa', prueba: 'En prueba', gratis: 'Sin suscripción', lectura: 'Bloqueada', off: 'Suspendida', eliminada: 'Eliminada' };
 function tableHtml(limit) {
   const all = filtered(), list = all.slice(0, limit);
   if (!list.length) return `<div class="empty">${S.cong.length ? 'Ninguna congregación coincide.' : 'Aún no hay congregaciones. Crea la primera con el botón +.'}</div>`;
-  return `<div class="tb"><div class="tr th" aria-hidden="true"><span>Congregación</span><span>Ciudad</span><span>Vencimiento</span><span>Uso</span><span>Último pago</span><span style="justify-self:end">Estado</span></div>
+  return `<div class="tb"><div class="tr th" aria-hidden="true"><span>Congregación</span><span>Ciudad</span><span>Vencimiento</span><span>Miembros</span><span>Último pago</span><span style="justify-self:end">Estado</span></div>
   ${list.map((c) => { const s = state(c); return `
     <button class="tr" data-open="${c.id}">
       <span class="who2"><span class="sq">${esc(initials(c.nombre))}</span><span style="min-width:0"><b>${esc(c.nombre)}</b><small>${esc(c.codigo)}${c.admin_nombre ? ' · ' + esc(c.admin_nombre) : ''}${c.pendientes ? ` · ${c.pendientes} por aprobar` : ''}</small></span></span>
@@ -625,16 +720,27 @@ function viewCong() {
 
 /* ───────── cobros ───────── */
 function viewCobros() {
-  const names = Object.fromEntries(S.cong.map((c) => [c.id, c.nombre]));
+  const names = Object.fromEntries([...S.cong, ...S.elim].map((c) => [c.id, c.nombre]));
   const months = [...new Set(S.pagos.map((p) => p.fecha_pago.slice(0, 7)))];
   const m = S.pm ?? 'all';
   const rows = S.pagos.filter((p) => m === 'all' || p.fecha_pago.startsWith(m));
   const by = {};
   rows.forEach((p) => (by[p.moneda] = (by[p.moneda] || 0) + Number(p.monto)));
   const tot = Object.entries(by).map(([c, v]) => money(v, c)).join(' · ') || '0';
+  const mk = monthKey(new Date());
+  const deben = S.cong.filter((c) => c.activa && !c.en_prueba && c.plan_vence_en && (c.solo_lectura || c.plan_vence_en.startsWith(mk)));
+  const pagoMes = (c) => S.pagos.some((p) => p.congregacion_id === c.id && p.fecha_pago.startsWith(mk));
+  const pend = deben.filter((c) => !pagoMes(c));
+  const esperado = deben.reduce((t, c) => t + precioMes(c), 0);
   return `
   <div class="head"><h1>Cobros</h1>
     <button class="btn s" data-act="export">${ico('dl')}Exportar CSV</button></div>
+  <section class="card" style="margin-bottom:16px">
+    <div class="ct"><h2>Cobros de ${esc(monthName(mk, true))}</h2><span class="chip">${deben.length - pend.length} de ${deben.length} al día · ≈ US$ ${esperado}</span></div>
+    ${deben.length ? deben.map((c) => `<div class="act-r"><div style="min-width:0"><b>${esc(c.nombre)}</b><span class="mut">${esc(paq(c.paquete)?.nombre ?? '')} · US$ ${precioMes(c)}/mes · ${c.solo_lectura ? 'bloqueada desde' : 'vence'} ${fmtDate(c.plan_vence_en)}</span></div>
+      <div class="acts">${pagoMes(c) ? '<span class="st premium" style="justify-self:auto">Pagó</span>' : `<span class="st lectura" style="justify-self:auto">Pendiente</span><button class="btn sm" data-wa="${c.id}">WhatsApp</button>`}<button class="btn s sm" data-open="${c.id}">Abrir</button></div></div>`).join('')
+      : '<div class="empty">Este mes no vence ninguna suscripción.</div>'}
+  </section>
   <section class="card">
     <div class="ct"><h2 class="num">${tot}</h2>
       <select class="sel" id="mon" aria-label="Mes"><option value="all">Todos los meses</option>${months.map((x) => `<option value="${x}" ${m === x ? 'selected' : ''}>${esc(monthName(x, true))}</option>`).join('')}</select></div>
@@ -643,7 +749,7 @@ function viewCobros() {
       <thead><tr><th>Fecha</th><th>Congregación</th><th>Método</th><th>Periodo</th><th class="r">Monto</th><th></th></tr></thead>
       <tbody>${rows.map((p) => `<tr>
         <td class="num">${fmtDate(p.fecha_pago)}</td>
-        <td><button class="lk" data-open="${p.congregacion_id}">${esc(names[p.congregacion_id] ?? '—')}</button>${p.nota ? `<div class="mut">${esc(p.nota)}</div>` : ''}</td>
+        <td>${p.congregacion_id ? `<button class="lk" data-open="${p.congregacion_id}">${esc(names[p.congregacion_id] ?? '—')}</button>` : '<span class="mut">Congregación eliminada</span>'}${p.nota ? `<div class="mut">${esc(p.nota)}</div>` : ''}</td>
         <td>${esc(p.metodo || '—')}${p.referencia ? `<div class="mut">${esc(p.referencia)}</div>` : ''}</td>
         <td>${p.meses} ${p.meses === 1 ? 'mes' : 'meses'}<div class="mut">hasta ${fmtDate(p.vence_resultante)}</div></td>
         <td class="r num"><b>${money(p.monto, p.moneda)}</b></td>
@@ -683,6 +789,12 @@ function bindMain() {
   bindTable();
   m.querySelectorAll('[data-open]:not(#tablebox [data-open])').forEach((b) => (b.onclick = () => openCong(b.dataset.open)));
   m.querySelectorAll('[data-v2]:not(#tablebox [data-v2])').forEach((b) => (b.onclick = () => { S.view = b.dataset.v2; render(); window.scrollTo({ top: 0 }); }));
+  m.querySelectorAll('[data-wa]').forEach((b) => (b.onclick = () => {
+    const c = S.cong.find((x) => x.id === b.dataset.wa);
+    if (!waDigits(c.admin_telefono)) return toast('Esta congregación no tiene teléfono de administrador.', true);
+    window.open(waUrl(c, msgCobro(c)), '_blank', 'noopener');
+  }));
+  m.querySelectorAll('[data-cp]').forEach((b) => (b.onclick = () => copy(msgCobro(S.cong.find((x) => x.id === b.dataset.cp)), 'Mensaje copiado.')));
   m.querySelectorAll('[data-mes]').forEach((b) => (b.onclick = () => { S.mes = b.dataset.mes; render(); }));
   const flt = document.getElementById('flt');
   if (flt) flt.onchange = () => { S.filter = flt.value; const t = document.getElementById('tablebox'); t.innerHTML = tableHtml(S.view === 'dash' ? 6 : 999); bindTable(); };
@@ -694,8 +806,8 @@ function bindMain() {
       download('cobros.csv', [['Fecha', 'Congregación', 'Monto', 'Moneda', 'Método', 'Referencia', 'Meses', 'Vence', 'Nota'],
         ...S.pagos.map((p) => [p.fecha_pago, names[p.congregacion_id], p.monto, p.moneda, p.metodo, p.referencia, p.meses, p.vence_resultante?.slice(0, 10), p.nota])]);
     } else {
-      download('congregaciones.csv', [['Nombre', 'Ciudad', 'Código', 'Estado', 'Plan vence', 'Gracia hasta', 'Miembros', 'Límite', 'Administrador', 'Teléfono', 'Contacto'],
-        ...S.cong.map((c) => [c.nombre, c.ciudad, c.codigo, ST[state(c)], c.plan_vence_en?.slice(0, 10), c.gracia_hasta?.slice(0, 10), c.miembros, c.limite_miembros, c.admin_nombre, c.admin_telefono, c.contacto])]);
+      download('congregaciones.csv', [['Nombre', 'Ciudad', 'Código', 'Estado', 'Paquete', 'Precio mensual USD', 'Vence', 'Miembros', 'Último acceso', 'Último comunicado', 'Administrador', 'Teléfono', 'Contacto'],
+        ...S.cong.map((c) => [c.nombre, c.ciudad, c.codigo, ST[state(c)], paq(c.paquete)?.nombre, precioMes(c), c.plan_vence_en?.slice(0, 10), c.miembros, c.ultimo_acceso?.slice(0, 10), c.ultimo_comunicado?.slice(0, 10), c.admin_nombre, c.admin_telefono, c.contacto])]);
     }
     toast('Archivo descargado.');
   }));
@@ -733,21 +845,25 @@ function bindMain() {
 
 /* ───────── detalle ───────── */
 async function openCong(id) {
-  S.sel = id; S.admins = [];
+  if (S.sel !== id) S.tab = 'resumen';
+  S.sel = id; S.admins = null; S.miembros = [];
   renderPanel();
-  const { data } = await sb.from('perfiles').select('id,nombre,telefono,estado').eq('congregacion_id', id).eq('rol', 'admin').neq('estado', 'eliminado');
-  if (S.sel === id) { S.admins = data ?? []; renderPanel(); }
+  const [a, m] = await Promise.all([sb.rpc('portal_admins', { p_cong: id }), sb.rpc('portal_miembros', { p_cong: id })]);
+  if (S.sel !== id) return;
+  S.admins = a.error ? [] : (a.data ?? []); S.miembros = m.error ? [] : (m.data ?? []);
+  if (a.error) toast(friendly(a.error), true);
+  renderPanel();
 }
 function closePanel() { S.sel = null; document.getElementById('layer').innerHTML = ''; }
 
 function renderPanel() {
   const layer = document.getElementById('layer');
   if (!layer) return;
-  const c = S.cong.find((x) => x.id === S.sel);
+  const c = S.cong.find((x) => x.id === S.sel) ?? S.elim.find((x) => x.id === S.sel);
   if (!c) return (layer.innerHTML = '');
   const pays = S.pagos.filter((p) => p.congregacion_id === c.id);
   const keep = layer.querySelector('.panel')?.scrollTop ?? 0;
-  const free = c.plan !== 'premium', s = state(c);
+  const s = state(c);
   layer.innerHTML = `
   <div class="scrim" id="sc"></div>
   <aside class="panel" role="dialog" aria-label="${esc(c.nombre)}">
@@ -755,20 +871,26 @@ function renderPanel() {
       <div class="mut" style="margin-top:6px">${esc(c.ciudad || 'Sin ciudad')} · <span class="code">${esc(c.codigo)}</span> <button class="lk" id="cc">Copiar</button></div></div>
       <button class="ib" id="cx" aria-label="Cerrar">${ico('x')}</button></header>
 
+    ${c.solo_lectura ? `<div class="lockw"><div class="lock"><b>Bloqueada.</b> <span class="mut">${c.en_prueba ? 'La prueba de 14 días terminó' : 'La suscripción venció'} y nadie puede entrar a la app. Se desbloquea al registrar un pago.</span></div></div>` : ''}
+    <nav class="tabs" role="tablist">${[['resumen', 'Resumen', ''], ['cobros', 'Cobros', pays.length], ['admins', 'Administradores', S.admins ? S.admins.length : ''], ['ajustes', 'Ajustes', '']].map(([k, l, n]) => `<button role="tab" data-tab="${k}" aria-selected="${S.tab === k}">${l}${n !== '' ? `<span class="n">${n}</span>` : ''}</button>`).join('')}</nav>
+    <div class="pane" data-pane="resumen" ${S.tab === 'resumen' ? '' : 'hidden'}><div class="cols">
     <section class="sec"><div class="box"><div class="kv">
       <div><label>Estado</label><div class="v"><span class="st ${s}" style="justify-self:auto">${ST[s]}</span></div></div>
-      <div><label>${c.plan === 'premium' ? 'Vencimiento' : 'Gracia hasta'}</label><div class="v">${c.plan === 'premium' ? (c.plan_vence_en ? `${fmtDate(c.plan_vence_en)} (${Math.max(0, daysLeft(c.plan_vence_en))} d)` : 'Sin vencimiento') : c.gracia_hasta ? fmtDate(c.gracia_hasta) : '—'}</div></div>
+      <div><label>${c.en_prueba ? 'Fin de la prueba' : 'Vencimiento'}</label><div class="v">${c.plan_vence_en ? `${fmtDate(c.plan_vence_en)} (${Math.max(0, daysLeft(c.plan_vence_en))} d)` : '—'}</div></div>
       <div><label>Paquete</label><div class="v">${esc(paq(c.paquete)?.nombre ?? c.paquete)}${paq(c.paquete)?.miembros_max ? ` <span class="mut">(hasta ${paq(c.paquete).miembros_max})</span>` : ''}${over(c) ? ` <span class="mut" style="color:var(--bad,#c0392b)">· supera el límite, sugerido ${esc(paq(c.paquete_sugerido)?.nombre ?? '')}</span>` : ''}</div></div>
-      <div><label>Miembros activos</label><div class="v num">${c.miembros}${free ? ' / ' + c.limite_miembros : ''}${c.pendientes ? ` <span class="mut">(+${c.pendientes} pendientes)</span>` : ''}</div></div>
-      <div><label>Este mes</label><div class="v num">${c.comunicados_mes}${free ? '/' + c.limite_comunicados : ''} comunicados · ${c.peticiones_mes}${free ? '/' + c.limite_peticiones : ''} peticiones</div></div>
+      <div><label>Miembros activos</label><div class="v num">${c.miembros}${paq(c.paquete)?.miembros_max ? ' / ' + paq(c.paquete).miembros_max : ''}${c.pendientes ? ` <span class="mut">(+${c.pendientes} pendientes)</span>` : ''}</div></div>
+      <div><label>Este mes</label><div class="v num">${c.comunicados_mes} comunicados · ${c.peticiones_mes} peticiones</div></div>
+      <div><label>Último acceso</label><div class="v">${ago(c.ultimo_acceso)}</div></div>
+      <div><label>Último comunicado</label><div class="v">${ago(c.ultimo_comunicado)}</div></div>
     </div></div></section>
 
-    ${c.solo_lectura ? `<section class="sec"><div class="lock"><b>Bloqueada.</b> <span class="mut">${c.en_prueba ? 'La prueba de 14 días terminó' : 'La suscripción venció'} y nadie puede entrar a la app. Se desbloquea al registrar un pago.</span></div></section>` : ''}
 
-    <section class="sec"><h3>Cobrar</h3><div class="box"><p class="mut">Mensaje listo para enviar por WhatsApp.</p><div class="acts" style="margin-top:10px"><button class="btn s sm" id="rc">Copiar recordatorio</button></div>
+    <section class="sec"><h3>Cobrar</h3><div class="box"><p class="mut">Mensaje listo según su situación (prueba, vencida, renovación o exceso de paquete).</p><div class="acts" style="margin-top:10px"><button class="btn sm" id="rw">WhatsApp</button><button class="btn s sm" id="rc">Copiar mensaje</button></div>
       <p class="mut" style="margin-top:14px">Enlace de pago de PayPal · ${esc(paq(over(c) ? c.paquete_sugerido : c.paquete)?.nombre ?? '')}</p>
       <div class="acts" style="margin-top:8px"><button class="btn s sm" data-link="1m">1 mes</button><button class="btn s sm" data-link="6m">6 meses</button><button class="btn s sm" data-link="12m">12 meses</button></div></div></section>
 
+    </div></div>
+    <div class="pane" data-pane="cobros" ${S.tab === 'cobros' ? '' : 'hidden'}><div class="cols">
     <section class="sec"><h3>Registrar pago</h3>
       <form id="pf" class="box f">
         <div class="wide"><label for="p0">Paquete</label><select class="in" id="p0">${S.paquetes.map((k) => `<option value="${k.clave}" ${k.clave === (over(c) ? c.paquete_sugerido : c.paquete) ? 'selected' : ''}>${esc(k.nombre)} · ${k.miembros_max ? 'hasta ' + k.miembros_max : 'sin límite'} · US$ ${Number(k.precio_usd)}/mes</option>`).join('')}</select></div>
@@ -779,36 +901,72 @@ function renderPanel() {
         <div><label for="p5">Método</label><select class="in" id="p5">${['Transferencia', 'Depósito', 'Tarjeta / PayPal', 'Efectivo', 'Otro'].map((x) => `<option ${pays[0]?.metodo === x ? 'selected' : ''}>${x}</option>`).join('')}</select></div>
         <div><label for="p6">Referencia</label><input id="p6" type="text" maxlength="60" placeholder="N.º de transferencia"></div>
         <div class="wide"><label for="p7">Nota (opcional)</label><input id="p7" type="text" maxlength="120"></div>
-        <div class="wide mut">Al elegir 6 meses pagan 5 y con 12 meses pagan 10 (monto editable). ${c.plan === 'premium' && c.plan_vence_en && daysLeft(c.plan_vence_en) > 0 ? 'El periodo se suma al final del actual.' : 'El plan premium empieza hoy y dura el periodo elegido.'}</div>
-        <div class="wide acts" style="margin-top:0"><button class="btn" id="pb">Registrar y activar premium</button></div>
+        <div class="wide mut">Al elegir 6 meses pagan 5 y con 12 meses pagan 10 (monto editable). ${c.plan === 'premium' && c.plan_vence_en && daysLeft(c.plan_vence_en) > 0 ? 'El periodo se suma al final del actual.' : 'La suscripción empieza hoy y dura el periodo elegido.'}</div>
+        <div class="wide acts" style="margin-top:0"><button class="btn" id="pb">Registrar pago y activar</button></div>
       </form></section>
 
     <section class="sec"><h3>Pagos</h3><div class="box" style="padding-block:6px">
       ${pays.length ? pays.map((p) => `<div class="pay"><b class="num">${money(p.monto, p.moneda)}</b><span class="num" style="text-align:right">${fmtDate(p.fecha_pago)}</span><span>${esc(p.metodo || '—')}${p.referencia ? ' · ' + esc(p.referencia) : ''}${p.nota ? ' · ' + esc(p.nota) : ''}</span><span style="text-align:right">${p.meses} ${p.meses === 1 ? 'mes' : 'meses'} → ${fmtDate(p.vence_resultante)}</span></div>`).join('') : '<p class="mut" style="padding:10px 0">Sin pagos registrados.</p>'}
     </div></section>
 
+    </div></div>
+    <div class="pane" data-pane="admins" ${S.tab === 'admins' ? '' : 'hidden'}><div class="cols">
     <section class="sec"><h3>Administradores</h3><div class="box" style="padding-block:6px">
-      ${S.admins.length ? S.admins.map((a) => `<div class="adm"><div><b>${esc(a.nombre)}</b><div class="mut">${esc(a.telefono)}${a.estado !== 'activo' ? ' · ' + esc(a.estado) : ''}</div></div>
-        <div class="inline"><input type="text" id="np-${a.id}" placeholder="Nueva contraseña" minlength="6" autocomplete="off"><button class="ib" data-gen="${a.id}" title="Generar" aria-label="Generar contraseña">↻</button><button class="btn s sm" data-reset="${a.id}" data-tel="${esc(a.telefono)}">Restablecer</button></div></div>`).join('') : '<p class="mut" style="padding:10px 0">Cargando…</p>'}
+      ${S.admins === null ? '<p class="mut" style="padding:10px 0">Cargando…</p>' : S.admins.length ? S.admins.map((a) => `<div class="adm"><div><b>${esc(a.nombre)}</b><div class="mut">${esc(a.telefono)}${a.estado !== 'activo' ? ' · ' + esc(a.estado) : ''}</div></div>
+        <div class="inline"><input type="text" id="np-${a.id}" placeholder="Nueva contraseña" minlength="6" autocomplete="off"><button class="ib" data-gen="${a.id}" title="Generar" aria-label="Generar contraseña">↻</button><button class="btn s sm" data-reset="${a.id}" data-tel="${esc(a.telefono)}">Restablecer</button>${S.admins.length > 1 ? `<button class="btn s sm" data-quitar="${a.id}">Quitar admin</button>` : ''}</div></div>`).join('') : '<p class="mut" style="padding:10px 0">Esta congregación no tiene administrador activo. Nombra uno abajo.</p>'}
+    </div>
+    <div class="box" style="margin-top:10px">
+      <div class="sub" style="margin-top:0">Cambiar de administrador</div>
+      <form id="af" class="f">
+        <div class="wide"><label for="a1">Nombrar a un miembro actual</label><select class="in" id="a1"><option value="">Elige un miembro…</option>${S.miembros.map((m) => `<option value="${m.id}">${esc(m.nombre)} · ${esc(m.telefono)}${m.rol === 'lider' ? ' · líder' : ''}</option>`).join('')}</select></div>
+        <div class="wide"><label for="a2">Los administradores actuales…</label><select class="in" id="a2"><option value="lider">Pasan a líder</option><option value="miembro">Pasan a miembro</option><option value="">Siguen como administradores (agregar uno más)</option></select></div>
+        <div class="wide acts" style="margin-top:0"><button class="btn" id="ab2">Nombrar administrador</button></div>
+      </form></div></section>
+    <section class="sec"><h3>Cuenta nueva</h3><div class="box">
+      <form id="nf2" class="f">
+        <div class="wide"><label for="a3">Nombre completo</label><input id="a3" type="text" maxlength="80" autocomplete="off"></div>
+        <div><label for="a4">Teléfono</label><input id="a4" type="text" inputmode="tel" autocomplete="off"></div>
+        <div><label for="a5">Contraseña inicial</label><div class="inline" style="flex-wrap:nowrap"><input id="a5" type="text" minlength="6" autocomplete="off" value="${genPass()}"><button type="button" class="ib" id="a6" title="Generar otra" aria-label="Generar otra">↻</button></div></div>
+        <div class="wide"><label for="a7">Los administradores actuales…</label><select class="in" id="a7"><option value="lider">Pasan a líder</option><option value="miembro">Pasan a miembro</option><option value="">Siguen como administradores</option></select></div>
+        <div class="wide acts" style="margin-top:0"><button class="btn s" id="nb2">Crear y nombrar administrador</button></div>
+      </form>
     </div></section>
 
+    </div></div>
+    <div class="pane" data-pane="ajustes" ${S.tab === 'ajustes' ? '' : 'hidden'}><div class="cols">
     <section class="sec"><h3>Ajustes</h3>
       <form id="sf" class="box f">
         <div class="wide"><label for="s1">Nombre</label><input id="s1" type="text" value="${esc(c.nombre)}" required maxlength="80"></div>
         <div><label for="s2">Ciudad</label><input id="s2" type="text" value="${esc(c.ciudad ?? '')}" maxlength="60"></div>
         <div><label for="s3">Contacto para cobros</label><input id="s3" type="text" value="${esc(c.contacto ?? '')}" maxlength="120"></div>
         <div class="wide"><label for="s4">Notas internas</label><textarea id="s4" maxlength="600">${esc(c.notas ?? '')}</textarea></div>
-        <div><label for="s5">Plan</label><select class="in" id="s5"><option value="gratis" ${free ? 'selected' : ''}>Gratis</option><option value="premium" ${!free ? 'selected' : ''}>Premium</option></select></div>
-        <div><label for="s6">Vence el (vacío = sin vencimiento)</label><input id="s6" type="date" value="${toDateInput(c.plan_vence_en)}"></div>
-        <div class="wide"><label for="s11">Gracia hasta (solo plan gratis; vacío = sin gracia)</label><input id="s11" type="date" value="${toDateInput(c.gracia_hasta)}"></div>
-        <div><label for="s7">Límite de miembros (gratis)</label><input id="s7" type="number" min="1" value="${c.limite_miembros}"></div>
-        <div><label for="s8">Comunicados al mes (gratis)</label><input id="s8" type="number" min="1" value="${c.limite_comunicados}"></div>
-        <div><label for="s9">Peticiones al mes (gratis)</label><input id="s9" type="number" min="1" value="${c.limite_peticiones}"></div>
+        <div><label for="s5">Suscripción</label><select class="in" id="s5"><option value="premium" ${c.plan === 'premium' ? 'selected' : ''}>Activa (o en prueba)</option><option value="gratis" ${c.plan !== 'premium' ? 'selected' : ''}>Sin suscripción (bloqueada)</option></select></div>
+        <div><label for="s12">Paquete</label><select class="in" id="s12">${S.paquetes.map((k) => `<option value="${k.clave}" ${k.clave === c.paquete ? 'selected' : ''}>${esc(k.nombre)}</option>`).join('')}</select></div>
+        <div class="wide"><label for="s6">Vence el (fin de prueba o de suscripción)</label><input id="s6" type="date" value="${toDateInput(c.plan_vence_en)}"></div>
         <div class="wide switch"><input id="s10" type="checkbox" ${c.activa ? 'checked' : ''}><label for="s10" style="margin:0;font-size:14px;color:var(--fg)">Congregación activa</label></div>
-        <div class="wide mut">Si la desactivas, nadie puede registrarse con su código. Lo ya publicado se conserva. El plan premium sin fecha no vence solo.</div>
+        <div class="wide mut">Si la desactivas, nadie puede registrarse con su código. Lo ya publicado se conserva. Una suscripción sin fecha no vence sola.</div>
         <div class="wide acts" style="margin-top:0"><button class="btn" id="sb">Guardar ajustes</button></div>
-      </form></section>`;
+      </form></section>
+
+    <section class="sec"><h3>Zona de peligro</h3><div class="danger">
+      ${c.eliminada_en ? `<h4>Eliminada</h4><p class="mut">Nadie puede entrar. Se borra definitivamente el ${fmtDate(new Date(new Date(c.eliminada_en).getTime() + 31 * DAY).toISOString())}. Hasta entonces puedes restaurarla.</p>
+        <div class="acts"><button class="btn" id="rs">Restaurar congregación</button></div>`
+      : c.activa ? `<h4>Eliminar congregación</h4><p class="mut">Para eliminarla, primero suspéndela: desmarca «Congregación activa» arriba y guarda los ajustes.</p>`
+      : `<h4>Eliminar congregación</h4>
+        <p class="mut">Se bloquea el acceso ahora y se borran definitivamente sus miembros, comunicados, peticiones, eventos, grupos e imágenes a los 30 días. Los pagos se conservan sin datos personales. Hasta entonces la puedes restaurar.</p>
+        <div class="acts"><button class="btn s sm" id="bk">Descargar respaldo de miembros</button></div>
+        <label for="dn" style="margin-top:12px">Escribe «${esc(c.nombre)}» para confirmar</label><input id="dn" type="text" autocomplete="off">
+        <div class="acts"><button class="btn" id="dl" disabled>Eliminar congregación</button></div>`}
+    </div></section>
+    </div></div>`;
   layer.querySelector('.panel').scrollTop = keep;
+  const hd = layer.querySelector('.panel header'); if (hd) layer.querySelector('.panel').style.setProperty('--hh', hd.offsetHeight + 'px');
+  layer.querySelectorAll('[data-tab]').forEach((b) => (b.onclick = () => {
+    S.tab = b.dataset.tab;
+    layer.querySelectorAll('[data-tab]').forEach((x) => x.setAttribute('aria-selected', String(x === b)));
+    layer.querySelectorAll('[data-pane]').forEach((x) => (x.hidden = x.dataset.pane !== S.tab));
+    layer.querySelector('.panel').scrollTop = 0;
+  }));
   document.getElementById('sc').onclick = closePanel;
   document.getElementById('cx').onclick = closePanel;
   document.getElementById('cc').onclick = () => copy(c.codigo, 'Código copiado.');
@@ -818,14 +976,10 @@ function renderPanel() {
     const meses = n === '1m' ? '1 mes' : n === '6m' ? '6 meses (pagas 5)' : '12 meses (pagas 10)';
     copy(`Hola${c.admin_nombre ? ' ' + c.admin_nombre.split(' ')[0] : ''}, este es el enlace para pagar Congrega · paquete ${k.nombre} · ${meses}: ${url}\nCuando pagues, avísame y activo tu suscripción.`, 'Enlace copiado.');
   }));
-  document.getElementById('rc').onclick = () => {
-    const quien = c.admin_nombre ? c.admin_nombre.split(' ')[0] : 'hola';
-    let t;
-    if (c.solo_lectura) t = `Hola ${quien}, ${c.en_prueba ? 'la prueba de 14 días' : 'la suscripción'} de ${c.nombre} en Congrega terminó y la app está bloqueada para toda la congregación. Para volver a usarla solo falta activar la suscripción mensual. ¿Te envío los datos de pago?`;
-    else if (enGracia(c)) t = `Hola ${quien}, el plan Premium de ${c.nombre} en Congrega venció. Tienen gracia hasta el ${fmtDate(c.gracia_hasta)}; después la congregación pasará a solo lectura. ¿Te envío los datos para renovar?`;
-    else if (c.plan === 'premium' && c.plan_vence_en) t = `Hola ${quien}, te recuerdo que el plan Premium de ${c.nombre} en Congrega vence el ${fmtDate(c.plan_vence_en)}. ¿Te envío los datos para renovar?`;
-    else t = `Hola ${quien}, ¿te gustaría activar el plan Premium para ${c.nombre} en Congrega? Con él no tienen límite de miembros, comunicados ni peticiones. Con gusto te cuento cómo funciona.`;
-    copy(t, 'Recordatorio copiado.');
+  document.getElementById('rc').onclick = () => copy(msgCobro(c), 'Mensaje copiado.');
+  document.getElementById('rw').onclick = () => {
+    if (!waDigits(c.admin_telefono)) return toast('Esta congregación no tiene teléfono de administrador.', true);
+    window.open(waUrl(c, msgCobro(c)), '_blank', 'noopener');
   };
   const calc = () => {
     const k = paq(document.getElementById('p0').value), m = Number(document.getElementById('p3').value);
@@ -842,8 +996,8 @@ function renderPanel() {
     const { data, error } = await sb.rpc('portal_registrar_pago', {
       p_cong: c.id, p_monto: Number(v('p1')), p_moneda: v('p2'), p_metodo: v('p5'), p_referencia: v('p6'), p_nota: v('p7'), p_meses: Number(v('p3')), p_fecha: v('p4'), p_paquete: v('p0'),
     });
-    if (error) { b.disabled = false; b.textContent = 'Registrar y activar premium'; return toast(friendly(error), true); }
-    toast(`Premium activo hasta ${fmtDate(data)}.`); await reload();
+    if (error) { b.disabled = false; b.textContent = 'Registrar pago y activar'; return toast(friendly(error), true); }
+    toast(`Suscripción activa hasta ${fmtDate(data)}.`); await reload();
   };
   document.getElementById('sf').onsubmit = async (ev) => {
     ev.preventDefault();
@@ -852,13 +1006,60 @@ function renderPanel() {
     b.disabled = true; b.textContent = 'Guardando…';
     const { error } = await sb.from('congregaciones').update({
       nombre: v('s1').trim(), ciudad: v('s2').trim() || null, contacto: v('s3').trim() || null, notas: v('s4').trim() || null,
-      plan, plan_vence_en: plan === 'premium' && vence ? new Date(vence + 'T23:59:59').toISOString() : null,
-      gracia_hasta: plan === 'gratis' && v('s11') ? new Date(v('s11') + 'T23:59:59').toISOString() : null,
-      limite_miembros: Number(v('s7')), limite_comunicados: Number(v('s8')), limite_peticiones: Number(v('s9')),
+      plan, paquete: v('s12'), plan_vence_en: vence ? new Date(vence + 'T23:59:59').toISOString() : null, gracia_hasta: null,
       activa: document.getElementById('s10').checked,
     }).eq('id', c.id);
     if (error) { b.disabled = false; b.textContent = 'Guardar ajustes'; return toast(friendly(error), true); }
     toast('Ajustes guardados.'); await reload();
+  };
+  const afCtl = document.getElementById('af');
+  if (afCtl) afCtl.onsubmit = async (ev) => {
+    ev.preventDefault();
+    const nuevo = document.getElementById('a1').value, ant = document.getElementById('a2').value || null;
+    if (!nuevo) return toast('Elige a quién nombrar.', true);
+    if (!confirm(ant ? '¿Cambiar de administrador? Los administradores actuales pasarán a ' + ant + '.' : '¿Nombrar a este miembro como administrador también?')) return;
+    const { error } = await sb.rpc('portal_cambiar_admin', { p_cong: c.id, p_nuevo: nuevo, p_anterior: ant });
+    if (error) return toast(friendly(error), true);
+    toast('Administrador actualizado.'); await reload(); openCong(c.id);
+  };
+  const a6 = document.getElementById('a6'); if (a6) a6.onclick = () => (document.getElementById('a5').value = genPass());
+  const nf2 = document.getElementById('nf2');
+  if (nf2) nf2.onsubmit = async (ev) => {
+    ev.preventDefault();
+    const v = (i) => document.getElementById(i).value, ant = v('a7') || null;
+    if (!confirm(ant ? '¿Crear la cuenta y cambiar de administrador? Los actuales pasarán a ' + ant + '.' : '¿Crear la cuenta como administrador adicional?')) return;
+    const { data, error } = await sb.rpc('portal_nuevo_admin', { p_cong: c.id, p_nombre: v('a3'), p_telefono: v('a4'), p_password: v('a5'), p_anterior: ant });
+    if (error) return toast(friendly(error), true);
+    copy(`Bienvenido a Congrega.\n\n1. Instala la app Congrega.\n2. Escribe el código de tu congregación: ${data.codigo}\n3. Ingresa con tu teléfono ${v('a4').replace(/\D/g, '')} y la contraseña: ${v('a5')}`, 'Administrador creado. Datos copiados para enviárselos.');
+    await reload(); openCong(c.id);
+  };
+  layer.querySelectorAll('[data-quitar]').forEach((b) => (b.onclick = async () => {
+    const nivel = prompt('¿A qué nivel pasa? Escribe "lider" o "miembro"', 'lider');
+    if (!nivel) return;
+    const { error } = await sb.rpc('portal_quitar_admin', { p_cong: c.id, p_usuario: b.dataset.quitar, p_nivel: nivel.trim().toLowerCase() });
+    if (error) return toast(friendly(error), true);
+    toast('Nivel actualizado.'); await reload(); openCong(c.id);
+  }));
+  const bk = document.getElementById('bk');
+  if (bk) bk.onclick = () => {
+    download('respaldo-' + c.codigo + '.csv', [['Nombre', 'Teléfono', 'Nivel'], ...S.admins.map((a) => [a.nombre, a.telefono, 'admin']), ...S.miembros.map((m) => [m.nombre, m.telefono, m.rol])]);
+    toast('Respaldo descargado.');
+  };
+  const dn = document.getElementById('dn'), dl = document.getElementById('dl');
+  if (dn && dl) {
+    dn.oninput = () => (dl.disabled = dn.value.trim() !== c.nombre.trim());
+    dl.onclick = async () => {
+      dl.disabled = true; dl.textContent = 'Eliminando…';
+      const { data, error } = await sb.rpc('portal_eliminar_congregacion', { p_cong: c.id });
+      if (error) { dl.disabled = false; dl.textContent = 'Eliminar congregación'; return toast(friendly(error), true); }
+      toast(`Eliminada. Se borra definitivamente el ${fmtDate(data)}.`); await reload();
+    };
+  }
+  const rs = document.getElementById('rs');
+  if (rs) rs.onclick = async () => {
+    const { error } = await sb.rpc('portal_restaurar_congregacion', { p_cong: c.id });
+    if (error) return toast(friendly(error), true);
+    toast('Congregación restaurada. Sigue suspendida: actívala en Ajustes.'); await reload();
   };
   layer.querySelectorAll('[data-gen]').forEach((b) => (b.onclick = () => (document.getElementById('np-' + b.dataset.gen).value = genPass())));
   layer.querySelectorAll('[data-reset]').forEach((b) => (b.onclick = async () => {
