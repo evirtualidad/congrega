@@ -100,7 +100,7 @@ export function DatePicker({ value, onChange, minDate }: { value: number; onChan
 function Step({ icon, label, onPress }: { icon: 'plus' | 'minus'; label: string; onPress: () => void }) {
   const { c } = useTheme();
   return (
-    <Press accessibilityRole="button" accessibilityLabel={label} onPress={onPress} scaleTo={0.88} style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: c.surfaceAlt, alignItems: 'center', justifyContent: 'center' }}>
+    <Press accessibilityRole="button" accessibilityLabel={label} onPress={onPress} scaleTo={0.88} hitSlop={6} style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: c.surfaceAlt, alignItems: 'center', justifyContent: 'center' }}>
       <Icon name={icon} size={16} color={c.ink} stroke={2.2} />
     </Press>
   );
@@ -152,6 +152,7 @@ export function TimePicker({ value, onChange, label }: { value: number; onChange
               key={String(isPm)}
               onPress={() => setPm(isPm)}
               accessibilityRole="button"
+              hitSlop={{ top: 7, bottom: 7, left: 2, right: 2 }}
               accessibilityState={{ selected: pm === isPm }}
               accessibilityLabel={isPm ? 'p. m.' : 'a. m.'}
               style={{ width: 52, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: pm === isPm ? c.accent : 'transparent' }}

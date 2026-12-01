@@ -45,7 +45,7 @@ export function Txt({
     <Text
       numberOfLines={numberOfLines}
       onLayout={onLayout}
-      maxFontSizeMultiplier={1.25}
+      maxFontSizeMultiplier={1.5}
       style={[V[v], { color: c[color], textAlign: align }, style]}
     >
       {children}

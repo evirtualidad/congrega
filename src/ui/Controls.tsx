@@ -355,6 +355,7 @@ export function Toggle({ value, onChange, label }: { value: boolean; onChange: (
   return (
     <Pressable
       accessibilityRole="switch"
+      hitSlop={{ top: 6, bottom: 6, left: 4, right: 4 }}
       accessibilityLabel={label}
       accessibilityState={{ checked: value }}
       onPress={() => onChange(!value)}
