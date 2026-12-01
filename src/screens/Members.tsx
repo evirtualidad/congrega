@@ -1,5 +1,5 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { Animated, Linking, View } from 'react-native';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Animated, FlatList, Linking, View } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
 import { Avatar } from '../ui/Cards';
 import { Badge, Button, Field, IconButton, Segmented } from '../ui/Controls';
@@ -20,6 +20,10 @@ export function MembersScreen({ onBack }: { onBack?: () => void } = {}) {
   const { top } = useInsets();
   const app = useApp();
   const fx = useScrollFx();
+  const listRef = useRef<FlatList<User>>(null);
+  const searchY = useRef(0);
+  // Al tocar el buscador, sube la lista para que la barra quede arriba y los resultados tengan espacio
+  const focusSearch = () => setTimeout(() => listRef.current?.scrollToOffset({ offset: searchY.current, animated: true }), 160);
   const [q, setQ] = useState('');
   const [filter, setFilter] = useState<Filter>('all');
 
@@ -42,6 +46,7 @@ export function MembersScreen({ onBack }: { onBack?: () => void } = {}) {
 
   return (
     <Animated.FlatList
+      ref={listRef}
       data={list}
       keyExtractor={(m) => m.id}
       onScroll={fx.onScroll}
@@ -88,9 +93,10 @@ export function MembersScreen({ onBack }: { onBack?: () => void } = {}) {
         )}
       </Reveal>
 
+      <View onLayout={(e) => (searchY.current = e.nativeEvent.layout.y + 8)}>
       <Reveal index={2}>
         <View style={{ gap: 12 }}>
-          <Field label="Buscar" icon="search" value={q} onChangeText={setQ} placeholder="Nombre o teléfono" />
+          <Field label="Buscar" icon="search" value={q} onChangeText={setQ} placeholder="Nombre o teléfono" onFocus={focusSearch} />
           <Segmented
             small
             value={filter}
@@ -106,6 +112,7 @@ export function MembersScreen({ onBack }: { onBack?: () => void } = {}) {
           />
         </View>
       </Reveal>
+      </View>
 
       {list.length === 0 && (
         <View style={{ alignItems: 'center', paddingVertical: 36, gap: 8 }}>

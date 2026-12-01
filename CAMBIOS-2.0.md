@@ -97,3 +97,9 @@ Conserva el diseño de la versión oficial (índigo, Bricolage + Figtree, pastel
 - Imágenes con `expo-image` (caché en disco y entrada suave); se quita `expo-linear-gradient`, que ya no se usaba.
 - Verificación de tipos automática en GitHub en cada subida.
 - Pendiente de esta etapa: carga incremental y tipos generados de Supabase.
+
+## Correcciones: código, buscador y teclado
+- Casillas del código con tipografía propia y sin texto fantasma del campo invisible (la «I» ya no depende de la fuente de títulos).
+- El teclado ya no se suma dos veces al espacio de la pantalla: se mide cuánto se encogió la ventana y solo se agrega lo que falta (acceso, contraseña y pantallas principales).
+- Con el teclado abierto se oculta la barra de pestañas y, al tocar el buscador de Miembros, la lista sube para que la barra quede arriba y los resultados tengan espacio.
+- En código, ingreso y registro, al salir el teclado la pantalla baja hasta el botón.
