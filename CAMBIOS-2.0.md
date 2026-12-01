@@ -89,3 +89,11 @@ Conserva el diseño de la versión oficial (índigo, Bricolage + Figtree, pastel
 ## Portal: panel de congregación reorganizado
 - Panel más ancho con pestañas: Resumen, Cobros, Administradores y Ajustes (con zona de peligro).
 - Dos columnas en pantallas grandes; una sola en móvil. Aviso de bloqueo siempre visible arriba.
+
+## Etapa 2 de la auditoría: rendimiento
+- El reloj interno ya no redibuja la app cada 15 s: solo cuando algo vence, un evento termina o cambia la hora de una etiqueta, y no corre en segundo plano.
+- Feed y Miembros usan listas virtualizadas (solo dibujan lo visible).
+- Las consultas periódicas pasan de cada 60 s a cada 3 min (comunicados y peticiones siguen llegando en vivo); al volver a la app no se repite si hace menos de 30 s.
+- Imágenes con `expo-image` (caché en disco y entrada suave); se quita `expo-linear-gradient`, que ya no se usaba.
+- Verificación de tipos automática en GitHub en cada subida.
+- Pendiente de esta etapa: carga incremental y tipos generados de Supabase.

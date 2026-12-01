@@ -551,13 +551,34 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     };
   }, [refresh, clearSession]);
 
-  // Reloj de 15 s: oculta al instante lo vencido (el servidor también lo oculta y lo borra).
+  // Reloj: oculta al instante lo vencido (el servidor también lo oculta y lo borra). Solo redibuja la app cuando algo cambia de verdad
+  // (algo vence, un evento termina, cambia la hora que muestra una etiqueta) y no corre con la app en segundo plano.
+  const clockData = useRef({ anns, prayers, events, weekly });
+  clockData.current = { anns, prayers, events, weekly };
   useEffect(() => {
-    const id = setInterval(() => setNow(Date.now()), 15_000);
-    return () => clearInterval(id);
+    const H = 3_600_000;
+    const id = setInterval(() => {
+      if (AppState.currentState !== 'active') return;
+      setNow((prev) => {
+        const next = Date.now();
+        const { anns: A, prayers: P, events: E, weekly: W } = clockData.current;
+        const exp = (t: number | null) => t != null && (t <= next ? t > prev : Math.ceil((t - prev) / H) !== Math.ceil((t - next) / H));
+        const changed =
+          A.some((a) => exp(a.expiresAt)) ||
+          P.some((p) => exp(p.expiresAt)) ||
+          E.some((e) => { const t = eventEnd(e); return t > prev && t <= next; }) ||
+          W.some((w) => { const a = nextOccurrence(w, prev), b = nextOccurrence(w, next); return a.start !== b.start || a.end !== b.end; });
+        return changed ? next : prev;
+      });
+    }, 30_000);
+    const sub = AppState.addEventListener('change', (st) => st === 'active' && setNow(Date.now()));
+    return () => {
+      clearInterval(id);
+      sub.remove();
+    };
   }, []);
 
-  // Actualizaciones: cambios en vivo de MI congregación + consulta cada 60 s (solo con la app abierta) + al volver a la app.
+  // Actualizaciones: cambios en vivo de MI congregación + consulta cada 3 min (solo con la app abierta) + al volver a la app.
   // Los "me gusta"/lecturas y los grupos no se escuchan en vivo: entran con la consulta periódica (no escala escuchar tablas sin filtro).
   const userId = me?.id;
   const congId = me?.congregationId;
@@ -573,8 +594,15 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       ch.on('postgres_changes', { event: '*', schema: 'public', table, filter: `congregacion_id=eq.${congId}` }, soon);
     }
     ch.subscribe();
-    const poll = setInterval(() => AppState.currentState === 'active' && void refresh(), 60_000);
-    const app = AppState.addEventListener('change', (s) => s === 'active' && void refresh());
+    // Los comunicados y peticiones llegan en vivo; el resto (eventos, grupos, "me gusta") entra con esta consulta cada 3 min.
+    // Al volver a la app se consulta de inmediato, salvo que ya se haya hecho hace menos de 30 s.
+    let last = Date.now();
+    const pull = () => {
+      last = Date.now();
+      void refresh();
+    };
+    const poll = setInterval(() => AppState.currentState === 'active' && pull(), 180_000);
+    const app = AppState.addEventListener('change', (s) => s === 'active' && Date.now() - last > 30_000 && pull());
     return () => {
       clearTimeout(t);
       clearInterval(poll);
