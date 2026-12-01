@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Animated, Easing, Image, PanResponder, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Animated, Easing, PanResponder, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Image } from 'expo-image';
 import * as Haptics from 'expo-haptics';
 import { R, lift, useTheme } from '../theme';
 import { useApp } from '../data/store';
@@ -341,7 +342,7 @@ export function Viewer() {
     return (
       <Animated.View key={i} pointerEvents="none" style={[{ position: 'absolute', left: (i - index) * w, top: 0, width: w, height: h, alignItems: 'center', justifyContent: 'center' }, zoomStyle]}>
         {img.kind === 'uri' ? (
-          <Image source={{ uri: img.uri }} style={{ width: imgW, height: imgH }} resizeMode="contain" />
+          <Image source={{ uri: img.uri }} style={{ width: imgW, height: imgH }} contentFit="contain" cachePolicy="disk" />
         ) : (
           <View style={{ width: imgW - 24, height: Math.min(imgH, imgW - 24), borderRadius: 24, overflow: 'hidden' }}>
             <Art variant={img.variant} tone={img.tone} />

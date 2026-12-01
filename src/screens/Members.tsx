@@ -41,13 +41,19 @@ export function MembersScreen({ onBack }: { onBack?: () => void } = {}) {
   }, [app.members, q, filter]);
 
   return (
-    <Animated.ScrollView
+    <Animated.FlatList
+      data={list}
+      keyExtractor={(m) => m.id}
       onScroll={fx.onScroll}
       scrollEventThrottle={16}
       keyboardShouldPersistTaps="handled"
-      contentContainerStyle={{ paddingTop: top + 14, paddingBottom: TAB_SPACE + 40, paddingHorizontal: 20, gap: 16 }}
+      initialNumToRender={12}
+      maxToRenderPerBatch={10}
+      windowSize={7}
+      contentContainerStyle={{ paddingTop: top + 14, paddingBottom: TAB_SPACE + 40, paddingHorizontal: 20 }}
       showsVerticalScrollIndicator={false}
-    >
+      ListHeaderComponent={
+        <View style={{ gap: 16, paddingBottom: 16 }}>
       <Reveal index={0}>
         <Animated.View style={[{ gap: 12 }, fx.hero]}>
           {onBack && (
@@ -110,12 +116,11 @@ export function MembersScreen({ onBack }: { onBack?: () => void } = {}) {
           </Txt>
         </View>
       )}
-      {list.map((m, i) => (
-        <Reveal key={m.id} index={i + 3} from={20}>
-          <MemberRow m={m} />
-        </Reveal>
-      ))}
-    </Animated.ScrollView>
+        </View>
+      }
+      ItemSeparatorComponent={() => <View style={{ height: 16 }} />}
+      renderItem={({ item: m, index: i }) => (i < 8 ? <Reveal index={i + 3} from={20}><MemberRow m={m} /></Reveal> : <MemberRow m={m} />)}
+    />
   );
 }
 

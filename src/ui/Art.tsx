@@ -1,5 +1,6 @@
 import React from 'react';
-import { Image, View } from 'react-native';
+import { View } from 'react-native';
+import { Image } from 'expo-image';
 import Svg, { Circle, Path, Rect } from 'react-native-svg';
 import type { ImageRef } from '../data/types';
 import { Press } from './Motion';
@@ -66,7 +67,7 @@ export function Art({ variant, tone }: { variant: number; tone: number }) {
 
 export function Thumb({ img }: { img: ImageRef }) {
   if (img.kind === 'uri') {
-    return <Image source={{ uri: img.uri }} style={{ width: '100%', height: '100%' }} resizeMode="cover" />;
+    return <Image source={{ uri: img.uri }} style={{ width: '100%', height: '100%' }} contentFit="cover" transition={160} cachePolicy="disk" recyclingKey={img.uri} />;
   }
   return <Art variant={img.variant} tone={img.tone} />;
 }

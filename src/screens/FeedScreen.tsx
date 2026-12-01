@@ -58,13 +58,19 @@ export function FeedScreen({ goPrayers, goProfile, goReview, goGroups }: { goPra
 
   return (
     <View style={{ flex: 1 }}>
-      <Animated.ScrollView
+      <Animated.FlatList
+        data={app.published}
+        keyExtractor={(a) => a.id}
         refreshControl={pull}
         onScroll={fx.onScroll}
         scrollEventThrottle={16}
+        initialNumToRender={6}
+        maxToRenderPerBatch={6}
+        windowSize={7}
         contentContainerStyle={{ paddingTop: top + 8, paddingBottom: TAB_SPACE + 40 }}
         showsVerticalScrollIndicator={false}
-      >
+        ListHeaderComponent={
+          <>
         {/* Barra superior: congregación + insignia */}
         <Reveal index={0} from={-14} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20 }}>
           <View
@@ -167,7 +173,7 @@ export function FeedScreen({ goPrayers, goProfile, goReview, goGroups }: { goPra
           </Reveal>
         ) : null}
 
-        <View style={{ paddingHorizontal: 20, gap: 18 }}>
+        <View style={{ paddingHorizontal: 20, gap: 18, paddingBottom: 18 }}>
           {app.published.length > 0 && (
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
               <Icon name="book" size={18} color={c.accent} stroke={2.1} />
@@ -185,17 +191,20 @@ export function FeedScreen({ goPrayers, goProfile, goReview, goGroups }: { goPra
               onAction={app.isMod ? () => app.openSheet('announcement') : undefined}
             />
           )}
-          {app.published.map((a, i) => (
-            <Reveal key={a.id} index={i + 3}>
-              <View style={{ gap: 18 }}>
-                {i === 0 && a.pinnedAt != null && <SectionLabel icon="pin" label="Fijados" />}
-                {i === firstUnpinned && firstUnpinned > 0 && <SectionLabel label="Recientes" />}
-                <AnnouncementCard a={a} />
-              </View>
-            </Reveal>
-          ))}
         </View>
-      </Animated.ScrollView>
+          </>
+        }
+        renderItem={({ item: a, index: i }) => {
+          const card = (
+            <View style={{ gap: 18 }}>
+              {i === 0 && a.pinnedAt != null && <SectionLabel icon="pin" label="Fijados" />}
+              {i === firstUnpinned && firstUnpinned > 0 && <SectionLabel label="Recientes" />}
+              <AnnouncementCard a={a} />
+            </View>
+          );
+          return <View style={{ paddingHorizontal: 20, paddingBottom: 18 }}>{i < 6 ? <Reveal index={i + 3}>{card}</Reveal> : card}</View>;
+        }}
+      />
       {app.isMod && <Fab label="Nuevo comunicado" onPress={() => app.openSheet('announcement')} />}
     </View>
   );
