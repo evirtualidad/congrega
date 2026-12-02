@@ -12,7 +12,8 @@ import { eventDayLabel, fmtDayLong, fmtTime, timeAgo } from '../data/format';
 import { ROLE_LABEL, eventEnd } from '../data/types';
 import { Stat } from './Post';
 import { ExpiryTag } from './Expiry';
-import { Badge } from './Controls';
+import { Badge, Button } from './Controls';
+import { addEventToCalendar, shareEventText } from '../lib/shareEvent';
 import { PrayStat, PrayerAvatar } from '../screens/PrayerScreen';
 import { AttendButton, goingText } from '../screens/EventsScreen';
 
@@ -178,6 +179,19 @@ function EventDetail({ id }: { id: string }) {
         )}
         {!past && <TicketAttend e={e} />}
       </Ticket>
+      <View style={{ flexDirection: 'row', gap: 10 }}>
+        {!past && (
+          <Button
+            small
+            variant="soft"
+            icon="calendar"
+            label="Al calendario"
+            style={{ flex: 1 }}
+            onPress={() => void addEventToCalendar(e).then((ok) => !ok && app.showToast({ kind: 'error', message: 'Este dispositivo no permite compartir archivos.' })).catch(() => app.showToast({ kind: 'error', message: 'No se pudo crear el evento.' }))}
+          />
+        )}
+        <Button small variant="soft" icon="send" label="Compartir" style={{ flex: 1 }} onPress={() => void shareEventText(e, app.cong?.name).catch(() => {})} />
+      </View>
       {e.images.length > 0 && <ImageCarousel images={e.images} onOpen={(i) => app.openViewer(e.images, i)} />}
       {!!e.body && <Txt color="inkSoft">{e.body}</Txt>}
       <View style={{ gap: 10 }}>

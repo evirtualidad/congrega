@@ -108,3 +108,6 @@ Conserva el diseño de la versión oficial (índigo, Bricolage + Figtree, pastel
 - Nueva tipografía: Plus Jakarta Sans en toda la app (títulos y texto), reemplaza a Bricolage Grotesque y Figtree.
 - Casillas del código: la letra va en una capa fija, separada de la animación de la casilla.
 - Buscador de Miembros: al enfocarlo se pliega el encabezado (título y tarjetas); la barra queda arriba y aparece «Cancelar» para volver.
+
+## Etapa 5 — Valor para el usuario
+- Eventos (puntuales y semanales): botones "Al calendario" (archivo .ics, los semanales con repetición) y "Compartir" (texto por WhatsApp u otra app). Requiere reconstruir la app (nuevas dependencias nativas expo-file-system y expo-sharing).
