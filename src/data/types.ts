@@ -50,6 +50,8 @@ export interface Announcement {
   readCount: number;
   iLiked: boolean;
   iRead: boolean;
+  /** Comunicado urgente: notificación prioritaria y aviso destacado. Solo lo publica un administrador. */
+  urgent: boolean;
   /** Momento en que el administrador lo fijó; null = no está fijado. */
   pinnedAt: number | null;
   /** Grupo o ministerio al que pertenece; null = para toda la congregación. */

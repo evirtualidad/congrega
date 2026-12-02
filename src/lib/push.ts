@@ -39,6 +39,12 @@ export async function registerForPush(userId: string): Promise<string | null> {
         vibrationPattern: [0, 200, 120, 200],
         lightColor: '#6366F1',
       });
+      await Notifications.setNotificationChannelAsync('urgent', {
+        name: 'Avisos urgentes',
+        importance: Notifications.AndroidImportance.MAX,
+        vibrationPattern: [0, 400, 200, 400, 200, 400],
+        lightColor: '#EF4444',
+      });
     }
     let { status } = await Notifications.getPermissionsAsync();
     if (status !== 'granted') status = (await Notifications.requestPermissionsAsync()).status;

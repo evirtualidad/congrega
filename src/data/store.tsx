@@ -48,7 +48,7 @@ export type DialogData = {
 export type MenuItem = { label: string; icon: string; danger?: boolean; onPress: () => void };
 export type MenuData = { title?: string; items: MenuItem[] };
 export type ViewerData = { images: ImageRef[]; index: number };
-export type AnnInput = { title: string; body: string; images: ImageRef[]; durationDays: number | null; groupId?: string | null };
+export type AnnInput = { title: string; body: string; images: ImageRef[]; durationDays: number | null; groupId?: string | null; urgent?: boolean };
 export type GroupInput = { name: string; description: string; color: number };
 export type EventInput = { title: string; body: string; place: string; startsAt: number; endsAt: number | null; images: ImageRef[]; groupId?: string | null };
 export type WeeklyInput = { title: string; body: string; place: string; weekday: number; startMin: number; endMin: number | null; groupId?: string | null };
@@ -100,6 +100,7 @@ const toAnn = (r: any, s?: any): Announcement => ({
   iLiked: !!s?.yo_like,
   iRead: !!s?.yo_leido,
   pinnedAt: ts(r.fijado_en),
+  urgent: !!r.urgente,
   groupId: r.grupo_id ?? null,
 });
 /** Últimos comunicados (+ los fijados antiguos) con sus conteos; evita traer la lista de quién leyó o dio me gusta. */
@@ -234,6 +235,9 @@ async function uploadLocal(congId: string, annId: string, images: ImageRef[]): P
 const removeFiles = (paths: string[]) => (paths.length ? supabase.storage.from(BUCKET).remove(paths).catch(() => {}) : Promise.resolve());
 
 /** Los fijados van primero (el último en fijarse arriba); el resto conserva su orden. */
+/** Un comunicado urgente se mantiene arriba durante 24 h desde que se publica. */
+const isHot = (a: { urgent: boolean; publishedAt: number | null; createdAt: number }, now: number) => a.urgent && now - (a.publishedAt ?? a.createdAt) < 86_400_000;
+const urgentFirst = (a: Announcement, b: Announcement, now: number) => (isHot(b, now) ? 1 : 0) - (isHot(a, now) ? 1 : 0);
 const pinFirst = (a: { pinnedAt: number | null }, b: { pinnedAt: number | null }) =>
   (b.pinnedAt != null ? 1 : 0) - (a.pinnedAt != null ? 1 : 0) || (b.pinnedAt ?? 0) - (a.pinnedAt ?? 0);
 
@@ -635,7 +639,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       members: us.filter((x) => x.status === 'active' || x.status === 'suspended'),
       published: anns
         .filter((a) => a.status === 'published' && alive(a, now) && !blocked.has(a.authorId))
-        .sort((a, b) => pinFirst(a, b) || (b.publishedAt ?? b.createdAt) - (a.publishedAt ?? a.createdAt)),
+        .sort((a, b) => urgentFirst(a, b, now) || pinFirst(a, b) || (b.publishedAt ?? b.createdAt) - (a.publishedAt ?? a.createdAt)),
       drafts: anns.filter((a) => a.status === 'draft' && !a.deleted).sort((a, b) => b.createdAt - a.createdAt),
       prayersApproved: prayers
         .filter((p) => p.status === 'approved' && alive(p, now) && !(p.authorId && blocked.has(p.authorId)))
@@ -912,6 +916,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           estado: publish ? 'publicado' : 'borrador',
           duracion_dias: i.durationDays,
           grupo_id: i.groupId ?? null,
+          urgente: !!i.urgent && isAdmin,
         });
         if (error) {
           await removeFiles(paths);
@@ -940,6 +945,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           imagenes: paths,
           duracion_dias: i.durationDays,
         };
+        if (a.status === 'draft' && isAdmin) patch.urgente = !!i.urgent;
         if (goingLive) patch.estado = 'publicado';
         const { error } = await supabase.from('comunicados').update(patch).eq('id', id);
         if (error) throw error;

@@ -8,12 +8,12 @@ import { Txt } from './Txt';
 import { F, useTheme } from '../theme';
 
 /** Tarjeta de publicación: toda la tarjeta abre el detalle; los botones de dentro responden por su cuenta. */
-export function PostCard({ onOpen, label, pinned, children }: { onOpen: () => void; label: string; pinned?: boolean; children: React.ReactNode }) {
+export function PostCard({ onOpen, label, pinned, urgent, children }: { onOpen: () => void; label: string; pinned?: boolean; urgent?: boolean; children: React.ReactNode }) {
   const { c } = useTheme();
   return (
     <Press onPress={onOpen} scaleTo={0.99} accessibilityRole="button" accessibilityLabel={label}>
-      <Card style={{ padding: 18, paddingBottom: 8, gap: 12, borderRadius: 32, overflow: 'hidden', ...(pinned ? { borderColor: c.accent, borderWidth: 1.5 } : null) }}>
-        {pinned && <View pointerEvents="none" style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: 5, backgroundColor: c.accent }} />}
+      <Card style={{ padding: 18, paddingBottom: 8, gap: 12, borderRadius: 32, overflow: 'hidden', ...(urgent ? { borderColor: c.danger, borderWidth: 1.5 } : pinned ? { borderColor: c.accent, borderWidth: 1.5 } : null) }}>
+        {(pinned || urgent) && <View pointerEvents="none" style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: 5, backgroundColor: urgent ? c.danger : c.accent }} />}
         {children}
       </Card>
     </Press>

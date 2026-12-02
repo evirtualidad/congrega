@@ -131,6 +131,7 @@ function AnnouncementSheet({ open }: { open: boolean }) {
   const [images, setImages] = useState<ImageRef[]>([]);
   const [err, setErr] = useState('');
   const [days, setDays] = useState<number | null>(DEFAULT_ANNOUNCEMENT_DAYS);
+  const [urgent, setUrgent] = useState(false);
   const editing = open && app.sheetId ? app.findAnnouncement(app.sheetId) : undefined;
   const isDraft = editing?.status === 'draft';
 
@@ -141,11 +142,13 @@ function AnnouncementSheet({ open }: { open: boolean }) {
       setImages([]);
       setErr('');
       setDays(DEFAULT_ANNOUNCEMENT_DAYS);
+      setUrgent(false);
     } else if (editing) {
       setTitle(editing.title);
       setBody(editing.body);
       setImages(editing.images);
       setDays(editing.durationDays);
+      setUrgent(editing.urgent);
     }
   }, [open, app.sheetId]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -156,7 +159,7 @@ function AnnouncementSheet({ open }: { open: boolean }) {
   const submit = async (publish: boolean) => {
     if (saving) return;
     setSaving(true);
-    const input = { title, body, images, durationDays: days, groupId: editing ? editing.groupId : app.sheetGroupId };
+    const input = { title, body, images, durationDays: days, urgent, groupId: editing ? editing.groupId : app.sheetGroupId };
     const r = await (editing ? app.updateAnnouncement(editing.id, input, publish) : app.createAnnouncement(input, publish));
     setSaving(false);
     if (r.ok) app.openSheet(null);
@@ -203,6 +206,15 @@ function AnnouncementSheet({ open }: { open: boolean }) {
             : `Se elimina solo ${days === 1 ? '1 día' : `${days} días`} después de publicarse. No hace falta que nadie lo borre.`
         }
       />
+
+      {app.isAdmin && (!editing || isDraft) && (
+        <View style={{ gap: 6 }}>
+          <Toggle value={urgent} onChange={setUrgent} label="Comunicado urgente" />
+          <Txt v="small" color="inkSoft">
+            {urgent ? 'Se avisa a todos con una notificación prioritaria y se destaca en el inicio. Solo puede haber uno cada 24 horas; una vez publicado no se puede cambiar.' : 'Úsalo solo para avisos que no pueden esperar.'}
+          </Txt>
+        </View>
+      )}
 
       {free && !editing && (
         <Txt v="small" color={left <= 2 ? 'danger' : 'inkSoft'}>

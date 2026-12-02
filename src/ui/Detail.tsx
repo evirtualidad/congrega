@@ -72,6 +72,7 @@ function AnnouncementDetail({ id }: { id: string }) {
       </View>
       <Txt v="title">{a.title}</Txt>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+        {a.urgent && <Badge label="Urgente" tone="danger" icon="flame" />}
         {a.pinnedAt != null && <Badge label="Fijado" tone="accent" icon="pin" />}
         <ExpiryTag expiresAt={a.expiresAt} />
       </View>
