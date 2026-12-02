@@ -50,6 +50,7 @@ const P = {
   repeat: 'M17 2l4 4-4 4M3 11V9a3 3 0 0 1 3-3h15M7 22l-4-4 4-4M21 13v2a3 3 0 0 1-3 3H3',
   mapPin: 'M12 21s-6-5.5-6-10a6 6 0 0 1 12 0c0 4.5-6 10-6 10zM12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z',
   calendar: 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4',
+  wallet: 'M3 7h18v12H3zM3 7l3-3h12l3 3M16 13h2',
   pin: 'M9 4h6l-.8 5.5L17 13H7l2.8-3.5zM12 13v8',
   mail: 'M3 6h18v12H3zM3 7l9 7 9-7',
   file: 'M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6',

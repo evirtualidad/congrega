@@ -58,7 +58,7 @@ function Row({ icon, label, hint, onPress }: { icon: IconName; label: string; hi
   );
 }
 
-export function ProfileScreen({ goAdmin }: { goAdmin?: () => void }) {
+export function ProfileScreen({ goAdmin, goFinance }: { goAdmin?: () => void; goFinance?: () => void }) {
   const { c, dark, mode, setMode } = useTheme();
   const { top } = useInsets();
   const barColor = useBarColor();
@@ -145,6 +145,7 @@ export function ProfileScreen({ goAdmin }: { goAdmin?: () => void }) {
       <Reveal index={1}>
         <TileGrid>
           {app.isMod && goAdmin && <QuickTile icon="shield" title="Administrar" hint={app.isAdmin ? 'Aprobaciones, miembros, plan' : 'Aprobaciones y código'} badge={pending} tint={0} onPress={goAdmin} />}
+          {app.showFinance && goFinance && <QuickTile icon="wallet" title="Finanzas" hint={app.canFinance ? 'Ofrendas, gastos y proyectos' : 'Ofrendas de la congregación'} tint={1} onPress={goFinance} />}
           <QuickTile icon={dark ? 'moon' : 'sun'} title="Apariencia" hint={mode === 'auto' ? 'Según el sistema' : mode === 'dark' ? 'Oscuro' : 'Claro'} tint={2} onPress={openTheme} />
           <QuickTile icon="lock" title="Contraseña" hint="Cambiar mi contraseña" tint={4} onPress={() => app.openSheet('password')} />
           {app.blockedIds.length > 0 && <QuickTile icon="ban" title="Bloqueados" hint={`${app.blockedIds.length} ${app.blockedIds.length === 1 ? 'persona' : 'personas'}`} tint={3} onPress={openBlocked} />}

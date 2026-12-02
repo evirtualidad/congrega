@@ -114,3 +114,10 @@ Conserva el diseño de la versión oficial (índigo, Bricolage + Figtree, pastel
 - Comunicado urgente (solo administradores): interruptor al crear, aviso destacado en rojo arriba del inicio durante 24 h, notificación de prioridad alta con canal propio en Android. La base permite como máximo uno cada 24 h por congregación. Migración `20261203_comunicado_urgente.sql`; función `push` v13.
 - Peticiones respondidas: botón "Marcar como respondida" (autor, líderes y administradores) con testimonio opcional de hasta 400 caracteres que solo escribe quien hizo la petición; etiqueta "Respondida" y pestaña nueva. Migración `20261204_peticiones_respondidas.sql`.
 - Modo sin conexión (solo lectura): la app guarda una copia de lo último que vio (comunicados, peticiones, eventos, grupos, miembros). Sin internet abre con esa copia y muestra "Sin conexión · actualizado hace X"; al volver la red se sincroniza sola. Publicar, aprobar y demás acciones piden conexión. La copia se borra al cerrar sesión.
+
+## Etapa 6A — Finanzas (base)
+- Nueva pantalla Finanzas (Perfil → Finanzas), solo con plan pagado (no en la prueba).
+- Primera vez: el administrador elige la moneda (queda fija) y puede registrar un saldo inicial.
+- Ingresos y gastos por categoría, saldo, resumen mensual, anulación con motivo (nada se borra) y cierre de periodo.
+- Rol de tesorero (lo nombra el administrador); el administrador decide si los miembros ven los totales de ofrenda (nunca quién dio ni los gastos).
+- Migración `20261205_finanzas_base.sql`; todo se escribe con funciones y queda en `fin_bitacora`.

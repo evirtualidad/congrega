@@ -15,10 +15,11 @@ import { CommunityScreen, CommunityTab } from './Community';
 import { ReviewScreen } from './ReviewScreen';
 import { EventsScreen } from './EventsScreen';
 import { ProfileScreen } from './ProfileScreen';
+import { FinanceScreen } from './Finance';
 
-type Tab = 'home' | 'community' | 'calendar' | 'profile' | 'admin' | 'review' | 'members';
+type Tab = 'home' | 'community' | 'calendar' | 'profile' | 'admin' | 'review' | 'members' | 'finance';
 /** Pantallas que cuelgan de Perfil: el dock sigue marcando Perfil. */
-const SUB: Tab[] = ['admin', 'review', 'members'];
+const SUB: Tab[] = ['admin', 'review', 'members', 'finance'];
 
 /**
  * Cambio de sección con dirección: la pantalla nueva entra desde el lado hacia el que se mueve el dock
@@ -56,6 +57,7 @@ export function Main() {
     if (k === 'admin') back.current = 'profile';
     else if (k === 'review') back.current = cur === 'home' ? 'home' : 'admin';
     else if (k === 'members') back.current = 'admin';
+    else if (k === 'finance') back.current = 'profile';
     const order: string[] = [...tabs.map((x) => x.key), ...SUB];
     dir.current = Math.sign(order.indexOf(k) - order.indexOf(cur)) || 1;
     setPrev(cur);
@@ -86,6 +88,7 @@ export function Main() {
 
   // Si cambia el rol y la sección ya no existe, volver al inicio.
   useEffect(() => {
+    if (cur === 'finance') { if (!app.showFinance) setCur('profile'); return; }
     if (SUB.includes(cur) && !app.isMod) setCur('home');
     else if (cur === 'members' && !app.isAdmin) setCur('home');
   }, [app.isMod, app.isAdmin, cur]);
@@ -97,7 +100,8 @@ export function Main() {
     if (k === 'admin') return app.isMod ? <AdminScreen onBack={() => go('profile')} goReview={() => go('review')} goMembers={() => go('members')} goGroups={() => goCommunity('groups')} /> : null;
     if (k === 'review') return app.isMod ? <ReviewScreen onBack={() => go(back.current)} /> : null;
     if (k === 'members') return app.isAdmin ? <MembersScreen onBack={() => go('admin')} /> : null;
-    return <ProfileScreen goAdmin={() => go('admin')} />;
+    if (k === 'finance') return app.showFinance ? <FinanceScreen onBack={() => go('profile')} /> : null;
+    return <ProfileScreen goAdmin={() => go('admin')} goFinance={() => go('finance')} />;
   };
 
   // Botón "atrás" de Android: sale de la pantalla secundaria o del grupo abierto.
@@ -106,7 +110,7 @@ export function Main() {
     if (!SUB.includes(cur) && !inGroup) return;
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
       if (inGroup) setGroupId(null);
-      else go(cur === 'admin' ? 'profile' : cur === 'members' ? 'admin' : back.current);
+      else go(cur === 'admin' || cur === 'finance' ? 'profile' : cur === 'members' ? 'admin' : back.current);
       return true;
     });
     return () => sub.remove();

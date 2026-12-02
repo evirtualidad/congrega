@@ -49,6 +49,11 @@ export type DialogData = {
 export type MenuItem = { label: string; icon: string; danger?: boolean; onPress: () => void };
 export type MenuData = { title?: string; items: MenuItem[] };
 export type ViewerData = { images: ImageRef[]; index: number };
+export interface FinConfig {
+  currency: string;
+  membersSee: boolean;
+  closedUntil: string | null;
+}
 export type AnnInput = { title: string; body: string; images: ImageRef[]; durationDays: number | null; groupId?: string | null; urgent?: boolean };
 export type GroupInput = { name: string; description: string; color: number };
 export type EventInput = { title: string; body: string; place: string; startsAt: number; endsAt: number | null; images: ImageRef[]; groupId?: string | null };
@@ -283,6 +288,11 @@ type AppCtx = {
   isAdmin: boolean;
   /** Sin conexión: momento (ms) de la última vez que se sincronizó lo que se ve; null = en línea. Solo lectura. */
   offlineSince: number | null;
+  /** Finanzas: configuración (null = aún no se activa), quiénes son tesoreros y qué puede hacer esta persona. */
+  finCfg: FinConfig | null;
+  treasurerIds: string[];
+  canFinance: boolean;
+  showFinance: boolean;
   checkCode: (code: string) => Promise<Result>;
   leaveCode: () => void;
   login: (phone: string, password: string) => Promise<Result>;
@@ -438,6 +448,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [viewer, setViewer] = useState<ViewerData | null>(null);
   const [now, setNow] = useState(Date.now());
   const [offlineSince, setOfflineSince] = useState<number | null>(null);
+  const [finCfg, setFinCfg] = useState<FinConfig | null>(null);
+  const [treasurerIds, setTreasurerIds] = useState<string[]>([]);
 
   const meRef = useRef<User | null>(null);
   meRef.current = me;
@@ -447,6 +459,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const clearSession = useCallback(() => {
     AsyncStorage.removeItem(CACHE_KEY).catch(() => {});
     setOfflineSince(null);
+    setFinCfg(null);
+    setTreasurerIds([]);
     setMustChange(false);
     setLoaded(false);
     setMe(null);
@@ -550,7 +564,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       if (user.status !== 'active') return;
       if (wasPending) showToast({ kind: 'push', title: 'Congrega', message: `${congregation?.name ?? 'Tu congregación'} aprobó tu acceso. Ya puedes entrar.` });
 
-      const [a, pv, pt, us, bl, rp, ev, wk, gr, gm, gc, ga] = await Promise.all([
+      const [a, pv, pt, us, bl, rp, ev, wk, gr, gm, gc, ga, fc, ts_] = await Promise.all([
         loadAnns(),
         supabase.from('peticiones_publicas').select('*').eq('estado', 'publicado'),
         supabase.from('peticiones').select('*').order('creada_en', { ascending: false }).limit(200), // RLS: las propias y, si eres moderador, todas
@@ -563,7 +577,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         supabase.from('grupo_miembros').select('*'),
         supabase.from('grupo_cargos').select('*').order('nombre', { ascending: true }),
         supabase.from('grupo_miembro_cargos').select('*'),
+        supabase.from('fin_config').select('*').maybeSingle(),
+        supabase.from('tesoreros').select('usuario_id'),
       ]);
+      if (!fc.error) setFinCfg(fc.data ? { currency: fc.data.moneda, membersSee: !!fc.data.miembros_ven_ofrendas, closedUntil: fc.data.cerrado_hasta ?? null } : null);
+      if (ts_.data) setTreasurerIds(ts_.data.map((r: any) => r.usuario_id));
       if (gr.data) setGroups(gr.data.map((r: any) => toGroup(r, gm.data ?? [], gc.data ?? [], ga.data ?? [])));
       if (ev.data) setEvents(ev.data.map(toEvent));
       if (wk.data) setWeekly(wk.data.map(toWeekly));
@@ -721,6 +739,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const isMod = me?.role === 'admin' || me?.role === 'leader';
   const isAdmin = me?.role === 'admin';
+  const finOn = cong?.plan === 'premium' && !cong.trial;
+  const canFinance = finOn && !!me && (isAdmin || treasurerIds.includes(me.id));
+  const showFinance = finOn && (canFinance || !!finCfg?.membersSee);
   const cid = me?.congregationId ?? '';
   const limits = cong?.limits ?? FREE_LIMITS;
   const limited = cong?.plan !== 'premium';
@@ -801,6 +822,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     isMod,
     isAdmin,
     offlineSince,
+    finCfg,
+    treasurerIds,
+    canFinance,
+    showFinance,
     ...scoped,
     blockedIds,
     reports,
