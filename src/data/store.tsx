@@ -1,5 +1,6 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { AppState } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { BUCKET, publicUrl, supabase } from '../lib/supabase';
 import { clearPush, listenPush, registerForPush } from '../lib/push';
 import {
@@ -188,6 +189,31 @@ const toReport = (r: any): Report => ({
 });
 
 /** Convierte cualquier error en un mensaje corto y útil para la persona. */
+/** Copia local de lo último que se vio, para poder leer la app sin internet (solo lectura). */
+const CACHE_KEY = 'congrega.cache.v1';
+interface Snapshot {
+  uid: string;
+  savedAt: number;
+  me: User;
+  cong: Congregation | null;
+  users: User[];
+  anns: Announcement[];
+  prayers: Prayer[];
+  events: CalEvent[];
+  weekly: WeeklyEvent[];
+  groups: Group[];
+  blocked: string[];
+  usage: typeof EMPTY_USAGE;
+}
+async function readSnapshot(): Promise<Snapshot | null> {
+  try {
+    const raw = await AsyncStorage.getItem(CACHE_KEY);
+    return raw ? (JSON.parse(raw) as Snapshot) : null;
+  } catch {
+    return null;
+  }
+}
+
 function msg(e: unknown): string {
   const m = String((e as any)?.message ?? e ?? '');
   if (/Límite del plan gratis[^\n]*/.test(m)) return (m.match(/Límite del plan gratis[^\n"]*/) as RegExpMatchArray)[0].replace('Límite del plan gratis:', 'Llegaste al límite del plan gratis:') + '.';
@@ -255,6 +281,8 @@ type AppCtx = {
   joining: Congregation | null;
   isMod: boolean;
   isAdmin: boolean;
+  /** Sin conexión: momento (ms) de la última vez que se sincronizó lo que se ve; null = en línea. Solo lectura. */
+  offlineSince: number | null;
   checkCode: (code: string) => Promise<Result>;
   leaveCode: () => void;
   login: (phone: string, password: string) => Promise<Result>;
@@ -409,6 +437,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [menu, setMenu] = useState<MenuData | null>(null);
   const [viewer, setViewer] = useState<ViewerData | null>(null);
   const [now, setNow] = useState(Date.now());
+  const [offlineSince, setOfflineSince] = useState<number | null>(null);
 
   const meRef = useRef<User | null>(null);
   meRef.current = me;
@@ -416,6 +445,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const showToast: AppCtx['showToast'] = useCallback((t) => setToast({ ...t, id: Date.now() }), []);
 
   const clearSession = useCallback(() => {
+    AsyncStorage.removeItem(CACHE_KEY).catch(() => {});
+    setOfflineSince(null);
     setMustChange(false);
     setLoaded(false);
     setMe(null);
@@ -439,11 +470,39 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setViewer(null);
   }, []);
 
+  /** Sin internet: muestra la última copia guardada (solo si es de esta misma persona). Devuelve si pudo. */
+  const hydrate = useCallback(async (): Promise<boolean> => {
+    const snap = await readSnapshot();
+    if (!snap) return false;
+    if (meRef.current) {
+      if (meRef.current.id !== snap.uid) return false;
+      setOfflineSince((s) => s ?? snap.savedAt);
+      return true;
+    }
+    setMe(snap.me);
+    setCong(snap.cong);
+    setUsers(snap.users);
+    setAnns(snap.anns);
+    setPrayers(snap.prayers);
+    setEvents(snap.events);
+    setWeekly(snap.weekly);
+    setGroups(snap.groups);
+    setBlockedIds(snap.blocked);
+    setUsageRaw(snap.usage);
+    setLoaded(true);
+    setOfflineSince(snap.savedAt);
+    return true;
+  }, []);
+
   /** Carga la sesión: perfil → congregación → (si está activo) todo el contenido. */
   const doRefresh = useCallback(async () => {
     try {
-      const { data: sess } = await supabase.auth.getSession();
+      const { data: sess, error: serr } = await supabase.auth.getSession();
       const uid = sess.session?.user.id;
+      if (!uid && serr && !meRef.current) {
+        // Sin internet al abrir y la sesión no se pudo renovar: se muestra la última copia guardada.
+        if (await hydrate()) return;
+      }
       setMustChange(!!(sess.session?.user.app_metadata as any)?.clave_temporal && !changedPw.current.has(sess.session!.user.id));
       if (!uid) {
         if (meRef.current) clearSession();
@@ -451,7 +510,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       }
       const { data: plist, error: perr } = await supabase.rpc('perfiles_visibles'); // sin fcm_token; teléfonos solo para líderes/admins
       const prow = (plist as any[] | null)?.find((x) => x.id === uid) ?? null;
-      if (perr) return; // sin conexión: se conserva lo que hay
+      if (perr) {
+        // sin conexión: se conserva lo que hay, o la última copia guardada si se acaba de abrir la app
+        if (!(await hydrate())) setOfflineSince((s) => s ?? Date.now());
+        return;
+      }
       if (!prow) {
         await supabase.auth.signOut();
         clearSession();
@@ -520,10 +583,36 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       }
       const row = (us.data as any[] | null)?.[0];
       if (row) setUsageRaw({ members: row.miembros, announcements: row.comunicados, prayers: row.peticiones });
+      setOfflineSince(null);
+      if (a && gr.data && ev.data) {
+        const prayerList: Prayer[] = [];
+        const pm = new Map<string, Prayer>();
+        for (const r of pv.data ?? []) pm.set(r.id, toPrayer(r, { count: r.oraciones, iPray: r.yo_oro }));
+        for (const r of pt.data ?? []) {
+          const prev = pm.get(r.id);
+          pm.set(r.id, toPrayer(r, prev ? { count: prev.prayingCount, iPray: prev.iPray } : undefined));
+        }
+        prayerList.push(...pm.values());
+        const snap: Snapshot = {
+          uid,
+          savedAt: Date.now(),
+          me: user,
+          cong: congregation,
+          users: ((plist as any[]) ?? []).map(toUser),
+          anns: a.slice(0, 60),
+          prayers: prayerList.slice(0, 100),
+          events: ev.data.map(toEvent),
+          weekly: (wk.data ?? []).map(toWeekly),
+          groups: gr.data.map((r: any) => toGroup(r, gm.data ?? [], gc.data ?? [], ga.data ?? [])),
+          blocked: (bl.data ?? []).map((r: any) => r.bloqueado_id),
+          usage: row ? { members: row.miembros, announcements: row.comunicados, prayers: row.peticiones } : EMPTY_USAGE,
+        };
+        AsyncStorage.setItem(CACHE_KEY, JSON.stringify(snap)).catch(() => {});
+      }
     } catch {
       /* sin conexión: se conserva lo que hay en pantalla */
     }
-  }, [clearSession, showToast]);
+  }, [clearSession, hydrate, showToast]);
 
   // Una sola carga a la vez; si piden otra mientras corre, se encola una (no se pierden cambios).
   const running = useRef<Promise<void> | null>(null);
@@ -711,6 +800,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     joining,
     isMod,
     isAdmin,
+    offlineSince,
     ...scoped,
     blockedIds,
     reports,

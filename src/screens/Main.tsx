@@ -2,7 +2,10 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Animated, BackHandler, StyleSheet, View } from 'react-native';
 import { RevealContext } from '../ui/Motion';
 import { EASE, T, dur } from '../ui/motion-tokens';
-import { TabBar, TabDef, useBarColor, useKeyboardInset } from '../ui/Chrome';
+import { TabBar, TabDef, useBarColor, useInsets, useKeyboardInset } from '../ui/Chrome';
+import { Txt } from '../ui/Txt';
+import { Icon } from '../ui/Icon';
+import { timeAgo } from '../data/format';
 import { useTheme } from '../theme';
 import { useApp } from '../data/store';
 import { FeedScreen } from './FeedScreen';
@@ -24,6 +27,7 @@ const SUB: Tab[] = ['admin', 'review', 'members'];
 export function Main() {
   const app = useApp();
   const { c } = useTheme();
+  const ins = useInsets();
   const barColor = useBarColor();
   const kb = useKeyboardInset();
   const [cur, setCur] = useState<Tab>('home');
@@ -145,6 +149,14 @@ export function Main() {
       <View style={{ flex: 1, backgroundColor: c.bg, borderBottomLeftRadius: kb.open ? 0 : 30, borderBottomRightRadius: kb.open ? 0 : 30, overflow: 'hidden' }}>
         {prev && layer(prev, false)}
         {layer(cur, true)}
+        {app.offlineSince != null && (
+          <View pointerEvents="none" style={{ position: 'absolute', top: ins.top + 6, left: 0, right: 0, alignItems: 'center', zIndex: 50 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, paddingVertical: 7, borderRadius: 999, backgroundColor: c.warnSoft }}>
+              <Icon name="clock" size={14} color={c.warn} />
+              <Txt v="tiny" color="warn">{`Sin conexión · actualizado ${timeAgo(app.offlineSince)}`}</Txt>
+            </View>
+          </View>
+        )}
       </View>
       {!kb.open && <TabBar tabs={tabs} value={cur === 'review' && back.current === 'home' ? 'home' : SUB.includes(cur) ? 'profile' : cur} onChange={(k) => go(k as Tab)} onReselect={(k) => { if (k === 'community') setGroupId(null); if (SUB.includes(cur)) go(k as Tab); }} />}
     </View>
