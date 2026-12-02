@@ -112,3 +112,4 @@ Conserva el diseño de la versión oficial (índigo, Bricolage + Figtree, pastel
 ## Etapa 5 — Valor para el usuario
 - Eventos (puntuales y semanales): botones "Al calendario" (archivo .ics, los semanales con repetición) y "Compartir" (texto por WhatsApp u otra app). Requiere reconstruir la app (nuevas dependencias nativas expo-file-system y expo-sharing).
 - Comunicado urgente (solo administradores): interruptor al crear, aviso destacado en rojo arriba del inicio durante 24 h, notificación de prioridad alta con canal propio en Android. La base permite como máximo uno cada 24 h por congregación. Migración `20261203_comunicado_urgente.sql`; función `push` v13.
+- Peticiones respondidas: botón "Marcar como respondida" (autor, líderes y administradores) con testimonio opcional de hasta 400 caracteres que solo escribe quien hizo la petición; etiqueta "Respondida" y pestaña nueva. Migración `20261204_peticiones_respondidas.sql`.

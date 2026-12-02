@@ -77,6 +77,9 @@ export interface Prayer {
   iPray: boolean;
   /** Momento en que el administrador la fijó; null = no está fijada. */
   pinnedAt: number | null;
+  /** Cuándo se marcó como respondida (null = sigue en oración) y el testimonio opcional de quien la escribió. */
+  answeredAt: number | null;
+  testimony: string;
 }
 
 export const ROLE_LABEL: Record<Role, string> = {

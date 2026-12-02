@@ -21,8 +21,9 @@ export function PrayerScreen({ switcher }: { switcher?: React.ReactNode } = {}) 
   const { top } = useInsets();
   const app = useApp();
   const fx = useScrollFx();
-  const [tab, setTab] = useState<'all' | 'mine'>('all');
-  const list = tab === 'all' ? app.prayersApproved : app.myPrayers;
+  const [tab, setTab] = useState<'all' | 'mine' | 'answered'>('all');
+  const answered = app.prayersApproved.filter((p) => p.answeredAt != null);
+  const list = tab === 'all' ? app.prayersApproved : tab === 'answered' ? answered : app.myPrayers;
   const pull = usePullRefresh();
   const firstUnpinned = list.findIndex((p) => p.pinnedAt == null);
   const total = app.prayersApproved.reduce((s, p) => s + p.prayingCount, 0);
@@ -49,8 +50,9 @@ export function PrayerScreen({ switcher }: { switcher?: React.ReactNode } = {}) 
             value={tab}
             onChange={setTab}
             options={[
-              { key: 'all', label: 'Todas las peticiones' },
-              { key: 'mine', label: 'Mis peticiones' },
+              { key: 'all', label: 'Todas' },
+              { key: 'answered', label: 'Respondidas', count: answered.length },
+              { key: 'mine', label: 'Mías' },
             ]}
           />
         </Reveal>
@@ -92,6 +94,7 @@ function PrayerCard({ p, mine }: { p: Prayer; mine: boolean }) {
   const badge = (() => {
     if (p.status === 'pending') return { label: 'En revisión', tone: 'warn' as const, icon: 'clock' as const };
     if (p.status === 'rejected') return { label: 'No publicada', tone: 'danger' as const, icon: 'x' as const };
+    if (p.answeredAt != null) return { label: 'Respondida', tone: 'success' as const, icon: 'sparkle' as const };
     if (p.pinnedAt != null) return null;
     return mine ? { label: 'Publicada', tone: 'success' as const, icon: 'check' as const } : null;
   })();

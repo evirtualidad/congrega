@@ -134,6 +134,8 @@ const toPrayer = (r: any, extra?: { count: number; iPray: boolean }): Prayer => 
   prayingCount: extra?.count ?? 0,
   iPray: extra?.iPray ?? false,
   pinnedAt: ts(r.fijado_en),
+  answeredAt: ts(r.respondida_en),
+  testimony: r.testimonio ?? '',
 });
 
 const toEvent = (r: any): CalEvent => ({
@@ -319,6 +321,9 @@ type AppCtx = {
   moderatePrayer: (id: string, approve: boolean) => void;
   deletePrayer: (id: string) => void;
   togglePraying: (id: string) => void;
+  /** Marca una petición publicada como respondida (o la devuelve a "en oración"). El testimonio solo lo escribe su autor. */
+  answerPrayer: (id: string, answered: boolean, testimony?: string) => Promise<Result>;
+  canAnswerPrayer: (p: Prayer) => boolean;
   /** Solo el administrador: fija o quita el fijado de un comunicado publicado o una petición aprobada. */
   togglePin: (kind: 'announcement' | 'prayer', id: string) => void;
   // eventos
@@ -1011,6 +1016,14 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       const patch: Record<string, unknown> = { titulo: i.title.trim(), descripcion: i.body.trim(), duracion_dias: i.durationDays };
       if (p.authorId === me?.id) patch.anonima = i.anonymous; // el anonimato solo lo cambia su autor
       return run(() => supabase.from('peticiones').update(patch).eq('id', id), 'Cambios guardados.');
+    },
+    canAnswerPrayer: (p) => !!me && p.status === 'approved' && (isMod || p.authorId === me.id),
+    answerPrayer: async (id, answered, testimony) => {
+      const p = prayers.find((x) => x.id === id);
+      if (!p || p.status !== 'approved' || !me || !(isMod || p.authorId === me.id)) return fail('No puedes marcar esta petición.');
+      const patch: Record<string, unknown> = { respondida_en: answered ? new Date().toISOString() : null };
+      if (p.authorId === me.id) patch.testimonio = answered ? (testimony ?? '').trim().slice(0, 400) || null : null;
+      return run(() => supabase.from('peticiones').update(patch).eq('id', id), answered ? '¡Gloria a Dios! Petición marcada como respondida.' : 'La petición volvió a estar en oración.');
     },
     moderatePrayer: (id, approve) => {
       if (!isMod) return;

@@ -12,7 +12,7 @@ import { eventDayLabel, fmtDayLong, fmtTime, timeAgo } from '../data/format';
 import { ROLE_LABEL, eventEnd } from '../data/types';
 import { Stat } from './Post';
 import { ExpiryTag } from './Expiry';
-import { Badge, Button } from './Controls';
+import { Badge, Button, Field } from './Controls';
 import { addEventToCalendar, shareEventText } from '../lib/shareEvent';
 import { PrayStat, PrayerAvatar } from '../screens/PrayerScreen';
 import { AttendButton, goingText } from '../screens/EventsScreen';
@@ -114,6 +114,7 @@ function Reach({ readCount, total, scope }: { readCount: number; total: number; 
 }
 
 function PrayerDetail({ id }: { id: string }) {
+  const { c } = useTheme();
   const app = useApp();
   const p = app.findPrayer(id)!;
   const author = app.authorOf(p.authorId);
@@ -130,16 +131,54 @@ function PrayerDetail({ id }: { id: string }) {
       </View>
       <Txt v="title">{p.title}</Txt>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+        {p.answeredAt != null && <Badge label="Respondida" tone="success" icon="sparkle" />}
         {p.status === 'approved' && p.pinnedAt != null && <Badge label="Fijada" tone="accent" icon="pin" />}
         {p.status === 'approved' && <ExpiryTag expiresAt={p.expiresAt} />}
         {p.status === 'pending' && <Badge label={`Dura ${p.durationDays} días al publicarse`} tone="neutral" icon="clock" />}
       </View>
       <Txt color="inkSoft">{p.body}</Txt>
+      {p.answeredAt != null && !!p.testimony && (
+        <View style={{ backgroundColor: c.successSoft, borderRadius: R.card, padding: 16, gap: 6 }}>
+          <Txt v="smallS" color="success">
+            Testimonio
+          </Txt>
+          <Txt>{p.testimony}</Txt>
+        </View>
+      )}
       {p.status === 'approved' && (
         <View style={{ flexDirection: 'row' }}>
           <PrayStat p={p} withText />
         </View>
       )}
+      <AnswerPrayer p={p} />
+    </View>
+  );
+}
+
+/** Marcar una petición como respondida; quien la escribió puede dejar un testimonio corto. */
+function AnswerPrayer({ p }: { p: import('../data/types').Prayer }) {
+  const app = useApp();
+  const [open, setOpen] = React.useState(false);
+  const [text, setText] = React.useState('');
+  const [busy, setBusy] = React.useState(false);
+  if (!app.canAnswerPrayer(p)) return null;
+  const mine = p.authorId === app.me?.id;
+  const go = async (answered: boolean) => {
+    if (busy) return;
+    setBusy(true);
+    const r = await app.answerPrayer(p.id, answered, text);
+    setBusy(false);
+    if (r.ok) setOpen(false);
+  };
+  if (p.answeredAt != null) return <Button small variant="soft" label="Volver a en oración" disabled={busy} onPress={() => go(false)} />;
+  if (!open) return <Button variant="soft" icon="sparkle" label="Marcar como respondida" onPress={() => (mine ? setOpen(true) : go(true))} />;
+  return (
+    <View style={{ gap: 10 }}>
+      <Field label="Testimonio (opcional)" value={text} onChangeText={setText} placeholder="Cuéntanos cómo respondió Dios" multiline maxLength={400} />
+      <Txt v="tiny" color="inkSoft">
+        Lo verá toda tu congregación{p.anonymous ? ', sin tu nombre porque la petición es anónima' : ''}.
+      </Txt>
+      <Button label={busy ? 'Guardando…' : 'Marcar como respondida'} icon="check" disabled={busy} onPress={() => go(true)} />
     </View>
   );
 }
