@@ -206,27 +206,29 @@ function Cell({ ch, active, error }: { ch?: string; active: boolean; error?: boo
     }
     prev.current = ch;
   }, [ch, s]);
+  // El rebote lo hace solo la casilla; la letra va en una capa aparte y fija, para que nunca dependa de la animación.
   return (
-    <Animated.View
-      style={{
-        flex: 1,
-        height: 68,
-        borderRadius: R.ctrl,
-        backgroundColor: c.surface,
-        borderWidth: 1.5,
-        borderColor: error ? c.danger : active ? c.accent : c.line,
-        alignItems: 'center',
-        justifyContent: 'center',
-        transform: [{ scale: s }],
-      }}
-    >
-      <Text
-        allowFontScaling={false}
-        style={{ fontFamily: F.bB, fontSize: 28, lineHeight: 34, includeFontPadding: false, textAlign: 'center', color: c.ink }}
-      >
-        {ch ?? ''}
-      </Text>
-    </Animated.View>
+    <View style={{ flex: 1, height: 68 }}>
+      <Animated.View
+        style={{
+          position: 'absolute',
+          left: 0,
+          right: 0,
+          top: 0,
+          bottom: 0,
+          borderRadius: R.ctrl,
+          backgroundColor: c.surface,
+          borderWidth: 1.5,
+          borderColor: error ? c.danger : active ? c.accent : c.line,
+          transform: [{ scale: s }],
+        }}
+      />
+      <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' }}>
+        <Text allowFontScaling={false} style={{ fontFamily: F.bB, fontSize: 28, lineHeight: 36, textAlign: 'center', color: c.ink }}>
+          {ch ?? ''}
+        </Text>
+      </View>
+    </View>
   );
 }
 

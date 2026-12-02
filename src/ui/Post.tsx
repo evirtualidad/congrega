@@ -5,7 +5,7 @@ import { Icon, IconName } from './Icon';
 import { Badge } from './Controls';
 import { PopOnChange, Press } from './Motion';
 import { Txt } from './Txt';
-import { useTheme } from '../theme';
+import { F, useTheme } from '../theme';
 
 /** Tarjeta de publicación: toda la tarjeta abre el detalle; los botones de dentro responden por su cuenta. */
 export function PostCard({ onOpen, label, pinned, children }: { onOpen: () => void; label: string; pinned?: boolean; children: React.ReactNode }) {
@@ -44,7 +44,7 @@ export function PostHeader({
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
       {avatar}
       <View style={{ flex: 1, minWidth: 0 }}>
-        <Txt v="bodyS" numberOfLines={1} style={{ fontFamily: 'Figtree_700Bold' }}>
+        <Txt v="bodyS" numberOfLines={1} style={{ fontFamily: F.bB }}>
           {name}
         </Txt>
         <Txt v="tiny" color="inkFaint" numberOfLines={1}>

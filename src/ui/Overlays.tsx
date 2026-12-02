@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, PanResponder, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Image } from 'expo-image';
 import * as Haptics from 'expo-haptics';
-import { R, lift, useTheme } from '../theme';
+import { F, R, lift, useTheme } from '../theme';
 import { useApp } from '../data/store';
 import type { DialogData, MenuData, ViewerData } from '../data/store';
 import { Art } from './Art';
@@ -71,7 +71,7 @@ export function ConfirmDialog() {
         </Txt>
         {!!data.code && (
           <View style={{ alignSelf: 'stretch', backgroundColor: c.accentSoft, borderRadius: 20, paddingVertical: 16, paddingHorizontal: 12, alignItems: 'center' }}>
-            <Text selectable style={{ fontFamily: 'Figtree_700Bold', fontSize: 30, letterSpacing: 3, color: c.ink }}>
+            <Text selectable style={{ fontFamily: F.bB, fontSize: 30, letterSpacing: 3, color: c.ink }}>
               {data.code}
             </Text>
           </View>

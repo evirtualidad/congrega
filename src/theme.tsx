@@ -83,13 +83,13 @@ export const dark: Palette = {
 
 /** Tipografía: Bricolage Grotesque (títulos, peso ligero contra bold) + Figtree (lectura). */
 export const F = {
-  d300: 'BricolageGrotesque_300Light',
-  d700: 'BricolageGrotesque_700Bold',
-  d800: 'BricolageGrotesque_800ExtraBold',
-  b: 'Figtree_400Regular',
-  bM: 'Figtree_500Medium',
-  bS: 'Figtree_600SemiBold',
-  bB: 'Figtree_700Bold',
+  d300: 'PlusJakartaSans_300Light',
+  d700: 'PlusJakartaSans_700Bold',
+  d800: 'PlusJakartaSans_800ExtraBold',
+  b: 'PlusJakartaSans_400Regular',
+  bM: 'PlusJakartaSans_500Medium',
+  bS: 'PlusJakartaSans_600SemiBold',
+  bB: 'PlusJakartaSans_700Bold',
 };
 
 /** Radios con jerarquía: teselas 28, tarjetas 24, controles/miniaturas 16, píldoras 999. */

@@ -7,7 +7,7 @@ import { EmptyState, usePullRefresh } from '../ui/States';
 import { Icon } from '../ui/Icon';
 import { Press, Reveal, useScrollFx } from '../ui/Motion';
 import { Hero, Txt } from '../ui/Txt';
-import { R, useTheme } from '../theme';
+import { F, R, useTheme } from '../theme';
 import { useApp } from '../data/store';
 import { ROLE_LABEL } from '../data/types';
 import type { Group } from '../data/types';
@@ -285,7 +285,7 @@ export function GroupScreen({ id, onBack }: { id: string; onBack: () => void }) 
                 <Card key={m.userId} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14 }}>
                   <Avatar name={u.name} size={42} />
                   <View style={{ flex: 1 }}>
-                    <Txt v="bodyS" numberOfLines={1} style={{ fontFamily: 'Figtree_700Bold' }}>
+                    <Txt v="bodyS" numberOfLines={1} style={{ fontFamily: F.bB }}>
                       {u.name}
                     </Txt>
                     <Txt v="tiny" color="inkFaint">
@@ -295,7 +295,7 @@ export function GroupScreen({ id, onBack }: { id: string; onBack: () => void }) 
                       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 6 }}>
                         {m.roleIds.map((rid) => g.roles.find((r) => r.id === rid)).filter((r): r is NonNullable<typeof r> => !!r).map((r) => (
                           <View key={r.id} style={{ paddingHorizontal: 10, paddingVertical: 3, borderRadius: 12, backgroundColor: c.accentSoft }}>
-                            <Txt v="tiny" style={{ color: c.accent, fontFamily: 'Figtree_700Bold' }}>
+                            <Txt v="tiny" style={{ color: c.accent, fontFamily: F.bB }}>
                               {r.name}
                             </Txt>
                           </View>

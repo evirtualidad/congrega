@@ -1,5 +1,5 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Animated, FlatList, Linking, View } from 'react-native';
+import React, { useEffect, useMemo, useState } from 'react';
+import { Animated, Keyboard, Linking, View } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
 import { Avatar } from '../ui/Cards';
 import { Badge, Button, Field, IconButton, Segmented } from '../ui/Controls';
@@ -20,10 +20,14 @@ export function MembersScreen({ onBack }: { onBack?: () => void } = {}) {
   const { top } = useInsets();
   const app = useApp();
   const fx = useScrollFx();
-  const listRef = useRef<FlatList<User>>(null);
-  const searchY = useRef(0);
-  // Al tocar el buscador, sube la lista para que la barra quede arriba y los resultados tengan espacio
-  const focusSearch = () => setTimeout(() => listRef.current?.scrollToOffset({ offset: searchY.current, animated: true }), 160);
+  // Al tocar el buscador se pliega el encabezado: la barra queda arriba y los resultados usan casi toda la pantalla
+  const [searching, setSearching] = useState(false);
+  const closeSearch = () => {
+    Keyboard.dismiss();
+    smooth();
+    setQ('');
+    setSearching(false);
+  };
   const [q, setQ] = useState('');
   const [filter, setFilter] = useState<Filter>('all');
 
@@ -46,7 +50,6 @@ export function MembersScreen({ onBack }: { onBack?: () => void } = {}) {
 
   return (
     <Animated.FlatList
-      ref={listRef}
       data={list}
       keyExtractor={(m) => m.id}
       onScroll={fx.onScroll}
@@ -59,6 +62,7 @@ export function MembersScreen({ onBack }: { onBack?: () => void } = {}) {
       showsVerticalScrollIndicator={false}
       ListHeaderComponent={
         <View style={{ gap: 16, paddingBottom: 16 }}>
+      {!searching && (
       <Reveal index={0}>
         <Animated.View style={[{ gap: 12 }, fx.hero]}>
           {onBack && (
@@ -70,7 +74,9 @@ export function MembersScreen({ onBack }: { onBack?: () => void } = {}) {
           <Txt color="inkSoft">Cambia el nivel, edita datos, suspende o elimina a quien ya forma parte de tu congregación.</Txt>
         </Animated.View>
       </Reveal>
+      )}
 
+      {!searching && (
       <Reveal index={1}>
         <View style={{ flexDirection: 'row', gap: 12 }}>
           <View style={{ flex: 1, backgroundColor: c.tints[1], borderRadius: R.tile, padding: 18, gap: 2 }}>
@@ -92,11 +98,20 @@ export function MembersScreen({ onBack }: { onBack?: () => void } = {}) {
           </Txt>
         )}
       </Reveal>
+      )}
 
-      <View onLayout={(e) => (searchY.current = e.nativeEvent.layout.y + 8)}>
       <Reveal index={2}>
         <View style={{ gap: 12 }}>
-          <Field label="Buscar" icon="search" value={q} onChangeText={setQ} placeholder="Nombre o teléfono" onFocus={focusSearch} />
+          <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 10 }}>
+            <View style={{ flex: 1 }}>
+              <Field label="Buscar" icon="search" value={q} onChangeText={setQ} placeholder="Nombre o teléfono" onFocus={() => { if (!searching) { smooth(); setSearching(true); } }} />
+            </View>
+            {searching && (
+              <Press onPress={closeSearch} accessibilityRole="button" accessibilityLabel="Cerrar búsqueda" hitSlop={8} style={{ height: 52, justifyContent: 'center', paddingHorizontal: 4 }}>
+                <Txt v="bodyS" color="accent">Cancelar</Txt>
+              </Press>
+            )}
+          </View>
           <Segmented
             small
             value={filter}
@@ -112,7 +127,6 @@ export function MembersScreen({ onBack }: { onBack?: () => void } = {}) {
           />
         </View>
       </Reveal>
-      </View>
 
       {list.length === 0 && (
         <View style={{ alignItems: 'center', paddingVertical: 36, gap: 8 }}>
