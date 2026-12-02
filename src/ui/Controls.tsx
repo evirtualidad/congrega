@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Animated, Platform, Pressable, TextInput, View } from 'react-native';
+import { Animated, Platform, Pressable, Text, TextInput, View } from 'react-native';
 import type { StyleProp, ViewStyle } from 'react-native';
 import { F, R, useTheme } from '../theme';
 import { Icon, IconName } from './Icon';
@@ -116,7 +116,9 @@ export function Field({
   keyboardType,
   multiline,
   maxLength,
+  onFocus,
 }: {
+  onFocus?: () => void;
   label?: string;
   icon?: IconName;
   value: string;
@@ -170,7 +172,10 @@ export function Field({
           multiline={multiline}
           maxLength={maxLength}
           textAlignVertical={multiline ? 'top' : 'center'}
-          onFocus={() => setFocus(true)}
+          onFocus={() => {
+            setFocus(true);
+            onFocus?.();
+          }}
           onBlur={() => setFocus(false)}
           autoCapitalize={secure || keyboardType ? 'none' : 'sentences'}
           style={[
@@ -201,24 +206,29 @@ function Cell({ ch, active, error }: { ch?: string; active: boolean; error?: boo
     }
     prev.current = ch;
   }, [ch, s]);
+  // El rebote lo hace solo la casilla; la letra va en una capa aparte y fija, para que nunca dependa de la animación.
   return (
-    <Animated.View
-      style={{
-        flex: 1,
-        height: 68,
-        borderRadius: R.ctrl,
-        backgroundColor: c.surface,
-        borderWidth: 1.5,
-        borderColor: error ? c.danger : active ? c.accent : c.line,
-        alignItems: 'center',
-        justifyContent: 'center',
-        transform: [{ scale: s }],
-      }}
-    >
-      <Txt v="title" style={{ fontSize: 26 }}>
-        {ch ?? ''}
-      </Txt>
-    </Animated.View>
+    <View style={{ flex: 1, height: 68 }}>
+      <Animated.View
+        style={{
+          position: 'absolute',
+          left: 0,
+          right: 0,
+          top: 0,
+          bottom: 0,
+          borderRadius: R.ctrl,
+          backgroundColor: c.surface,
+          borderWidth: 1.5,
+          borderColor: error ? c.danger : active ? c.accent : c.line,
+          transform: [{ scale: s }],
+        }}
+      />
+      <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' }}>
+        <Text allowFontScaling={false} style={{ fontFamily: F.bB, fontSize: 28, lineHeight: 36, textAlign: 'center', color: c.ink }}>
+          {ch ?? ''}
+        </Text>
+      </View>
+    </View>
   );
 }
 
@@ -255,10 +265,11 @@ export function CodeInput({
         autoCorrect={false}
         maxLength={length}
         caretHidden
+        selectionColor="transparent"
         onFocus={() => setFocus(true)}
         onBlur={() => setFocus(false)}
         style={[
-          { position: 'absolute', width: '100%', height: '100%', opacity: 0.02 },
+          { position: 'absolute', width: '100%', height: '100%', opacity: 0.02, color: 'transparent' },
           Platform.OS === 'web' ? ({ outlineStyle: 'none', cursor: 'pointer' } as object) : null,
         ]}
       />

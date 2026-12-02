@@ -1,10 +1,10 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { Button, Field } from '../ui/Controls';
 import { Icon } from '../ui/Icon';
 import { Reveal } from '../ui/Motion';
 import { Hero, Txt } from '../ui/Txt';
-import { useInsets, useKeyboardHeight } from '../ui/Chrome';
+import { useInsets, useKeyboardInset } from '../ui/Chrome';
 import { useTheme } from '../theme';
 import { useApp } from '../data/store';
 
@@ -12,7 +12,11 @@ import { useApp } from '../data/store';
 export function ChangePasswordScreen() {
   const { c } = useTheme();
   const { top, bottom } = useInsets();
-  const kb = useKeyboardHeight();
+  const kb = useKeyboardInset();
+  const sc = useRef<React.ComponentRef<typeof ScrollView>>(null);
+  useEffect(() => {
+    if (kb.inset > 0) setTimeout(() => sc.current?.scrollToEnd({ animated: true }), 120);
+  }, [kb.inset]);
   const app = useApp();
   const [a, setA] = useState('');
   const [b, setB] = useState('');
@@ -31,9 +35,11 @@ export function ChangePasswordScreen() {
   };
 
   return (
+    <View style={{ flex: 1, paddingBottom: kb.inset }} onLayout={kb.onLayout}>
     <ScrollView
+      ref={sc}
       keyboardShouldPersistTaps="handled"
-      contentContainerStyle={{ paddingTop: top + 40, paddingBottom: bottom + 24 + kb, paddingHorizontal: 24, gap: 22 }}
+      contentContainerStyle={{ paddingTop: top + 40, paddingBottom: bottom + 24, paddingHorizontal: 24, gap: 22 }}
       showsVerticalScrollIndicator={false}
     >
       <Reveal index={0}>
@@ -63,5 +69,6 @@ export function ChangePasswordScreen() {
         <Button label="Cerrar sesión" variant="ghost" onPress={app.logout} />
       </Reveal>
     </ScrollView>
+    </View>
   );
 }

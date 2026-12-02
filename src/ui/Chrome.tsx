@@ -1,8 +1,9 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Animated,
   Easing,
   Keyboard,
+  LayoutChangeEvent,
   Platform,
   PanResponder,
   Pressable,
@@ -47,6 +48,57 @@ export function useKeyboardHeight() {
     };
   }, []);
   return h;
+}
+
+/**
+ * Espacio que hay que dejar abajo para que el teclado no tape el contenido, sin duplicarlo.
+ * En algunos teléfonos Android la ventana ya se encoge cuando sale el teclado y en otros (y en iPhone) no:
+ * se mide cuánto se encogió de verdad el contenedor y solo se agrega lo que falta.
+ * Uso: `const kb = useKeyboardInset();` → `<View onLayout={kb.onLayout} style={{ flex: 1, paddingBottom: kb.inset }}>`.
+ */
+export function useKeyboardInset() {
+  const [inset, setInset] = useState(0);
+  const [open, setOpen] = useState(false);
+  const base = useRef(0); // alto del contenedor con el teclado oculto
+  const cur = useRef(0); // alto actual del contenedor
+  const kbH = useRef(0); // alto del teclado (0 = oculto)
+  const calc = useCallback(() => {
+    if (kbH.current === 0) return setInset(0);
+    const shrunk = Math.max(0, base.current - cur.current);
+    setInset(Math.max(0, kbH.current - shrunk));
+  }, []);
+  useEffect(() => {
+    const ios = Platform.OS === 'ios';
+    let t: ReturnType<typeof setTimeout> | undefined;
+    const show = Keyboard.addListener(ios ? 'keyboardWillChangeFrame' : 'keyboardDidShow', (e) => {
+      kbH.current = Math.max(0, e.endCoordinates.height);
+      setOpen(kbH.current > 0);
+      clearTimeout(t);
+      if (ios) calc();
+      else t = setTimeout(calc, 80); // deja que Android termine de redimensionar la ventana
+    });
+    const hide = Keyboard.addListener(ios ? 'keyboardWillHide' : 'keyboardDidHide', () => {
+      clearTimeout(t);
+      kbH.current = 0;
+      setOpen(false);
+      setInset(0);
+    });
+    return () => {
+      clearTimeout(t);
+      show.remove();
+      hide.remove();
+    };
+  }, [calc]);
+  const onLayout = useCallback(
+    (e: LayoutChangeEvent) => {
+      const h = e.nativeEvent.layout.height;
+      cur.current = h;
+      if (kbH.current === 0) base.current = h;
+      else calc();
+    },
+    [calc],
+  );
+  return { inset, onLayout, open };
 }
 
 /** Altura del teclado y coordenada Y (en pantalla) donde empieza. */

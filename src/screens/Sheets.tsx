@@ -14,7 +14,7 @@ import { MemberSheet } from './Members';
 import { Avatar } from '../ui/Cards';
 import { ROLE_LABEL } from '../data/types';
 import { Pop, Reveal, smooth, useShake } from '../ui/Motion';
-import { R, useTheme } from '../theme';
+import { F, R, useTheme } from '../theme';
 import { useApp } from '../data/store';
 import { ANNOUNCEMENT_DURATIONS, DAY, DEFAULT_ANNOUNCEMENT_DAYS, DEFAULT_PRAYER_DAYS, PRAYER_DURATIONS } from '../data/types';
 import type { ImageRef } from '../data/types';
@@ -831,7 +831,7 @@ function GroupRolesSheet({ open }: { open: boolean }) {
                   <Icon name="badge" size={18} color={c.accent} />
                 </View>
                 <View style={{ flex: 1 }}>
-                  <Txt v="bodyS" numberOfLines={1} style={{ fontFamily: 'Figtree_700Bold' }}>
+                  <Txt v="bodyS" numberOfLines={1} style={{ fontFamily: F.bB }}>
                     {r.name}
                   </Txt>
                   <Txt v="tiny" color="inkFaint">

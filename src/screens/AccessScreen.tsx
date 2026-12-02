@@ -5,7 +5,7 @@ import { Button, CodeInput, Field, Segmented } from '../ui/Controls';
 import { Icon } from '../ui/Icon';
 import { Press, Reveal, smooth, useShake } from '../ui/Motion';
 import { Hero, Txt } from '../ui/Txt';
-import { Card, useInsets, useKeyboardHeight } from '../ui/Chrome';
+import { Card, useInsets, useKeyboardInset } from '../ui/Chrome';
 import { R, useTheme } from '../theme';
 import { useApp } from '../data/store';
 import { LegalModal } from './LegalModal';
@@ -61,7 +61,11 @@ function Brand() {
 function CodeStep() {
   const { c } = useTheme();
   const { top, bottom } = useInsets();
-  const kb = useKeyboardHeight();
+  const kb = useKeyboardInset();
+  const sc = useRef<React.ComponentRef<typeof ScrollView>>(null);
+  useEffect(() => {
+    if (kb.inset > 0) setTimeout(() => sc.current?.scrollToEnd({ animated: true }), 120); // que el botón quede a la vista
+  }, [kb.inset]);
   const app = useApp();
   const [code, setCode] = useState('');
   const [err, setErr] = useState('');
@@ -86,8 +90,9 @@ function CodeStep() {
   };
 
   return (
-    <View style={{ flex: 1, paddingBottom: kb }}>
+    <View style={{ flex: 1, paddingBottom: kb.inset }} onLayout={kb.onLayout}>
       <ScrollView
+        ref={sc}
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{ flexGrow: 1, paddingTop: top + 12, paddingBottom: bottom + 20, paddingHorizontal: 24 }}
       >
@@ -143,7 +148,11 @@ function CodeStep() {
 function AuthStep() {
   const { c } = useTheme();
   const { top, bottom } = useInsets();
-  const kb = useKeyboardHeight();
+  const kb = useKeyboardInset();
+  const sc = useRef<React.ComponentRef<typeof ScrollView>>(null);
+  useEffect(() => {
+    if (kb.inset > 0) setTimeout(() => sc.current?.scrollToEnd({ animated: true }), 120); // que el botón quede a la vista
+  }, [kb.inset]);
   const app = useApp();
   const cong = app.joining!;
   const [mode, setMode] = useState<'login' | 'signup'>('login');
@@ -168,8 +177,9 @@ function AuthStep() {
     if (!r.ok) fail(r.error ?? '');
   };
   return (
-    <View style={{ flex: 1, paddingBottom: kb }}>
+    <View style={{ flex: 1, paddingBottom: kb.inset }} onLayout={kb.onLayout}>
       <ScrollView
+        ref={sc}
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{ paddingTop: top + 12, paddingBottom: bottom + 28, paddingHorizontal: 24, gap: 22 }}
       >
