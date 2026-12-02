@@ -858,11 +858,12 @@ function bindMain() {
     toast('Archivo descargado.');
   }));
   m.querySelectorAll('[data-anular]').forEach((b) => (b.onclick = async () => {
-    const motivo = prompt('¿Por qué se anula este pago?\n\nQueda en el historial con su motivo, pero el vencimiento del plan NO cambia. Si hace falta, ajústalo a mano en la congregación.');
+    const motivo = prompt('¿Por qué se anula este pago?\n\nQueda en el historial con su motivo.');
     if (!motivo || !motivo.trim()) return;
-    const { error } = await sb.rpc('portal_anular_pago', { p_id: b.dataset.anular, p_motivo: motivo });
+    const revertir = confirm('¿Revertir también el vencimiento del plan?\n\nAceptar: la fecha vuelve a la del pago anterior (o al fin de la prueba si no hay otro).\nCancelar: el vencimiento se queda como está.');
+    const { data, error } = await sb.rpc('portal_anular_pago', { p_id: b.dataset.anular, p_motivo: motivo, p_revertir: revertir });
     if (error) return toast(friendly(error), true);
-    toast('Pago anulado.'); await reload();
+    toast(data?.revertido ? 'Pago anulado y vencimiento revertido.' : 'Pago anulado. El vencimiento no cambió.'); await reload();
   }));
   const gp = document.getElementById('gp');
   if (gp) gp.onclick = () => (document.getElementById('n6').value = genPass());

@@ -111,5 +111,5 @@ Conserva el diseño de la versión oficial (índigo, Bricolage + Figtree, pastel
 
 ## Etapa 4 — Portal seguro
 - Bitácora de acciones (tabla `bitacora`, solo lectura para el super admin): pagos, anulaciones, plan, suspensión/eliminación, cambios de administrador y contraseñas.
-- Los pagos ya no se borran: se anulan con motivo (`portal_anular_pago`) y salen de los totales y del CSV.
+- Los pagos ya no se borran: se anulan con motivo y, opcionalmente, revirtiendo el vencimiento (`portal_anular_pago`) y salen de los totales y del CSV.
 - CSP y SRI en el portal; gráfico de ingresos de 12 meses.
