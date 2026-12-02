@@ -4,11 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src https://mupgwygwtnywaasifwjx.supabase.co wss://mupgwygwtnywaasifwjx.supabase.co; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
 <title>Congrega · Mesa de control</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" crossorigin="anonymous" integrity="sha384-0w2KAL2YHP6wKOkUDzkCDGgVvfmHnj02DHeQ6XcHOgTfFsGyonKOpShMH1x6nk9o"></script>
 <style>
 /* Blanco y negro puro. El significado se codifica con relleno, rayado y contorno, no con color:
    sólido = activo · rayado = en riesgo · contorno = neutro · invertido = bloqueado. */
@@ -129,7 +131,7 @@ svg.i{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.8;stro
 .tip.r::after{left:auto;right:24px;transform:rotate(45deg)}
 .tip::after{content:"";position:absolute;left:50%;bottom:-6px;width:10px;height:10px;background:var(--card);border-right:1px solid var(--line2);border-bottom:1px solid var(--line2);transform:translateX(-50%) rotate(45deg)}
 .months{display:flex;gap:2px;justify-content:space-between;margin-top:14px;background:var(--card2);border:1px solid var(--line);border-radius:999px;padding:4px}
-.months button{flex:1;border:0;background:none;border-radius:999px;padding:6px 0;font-weight:600;font-size:12.5px;color:var(--mut);text-transform:capitalize}
+.months button{flex:1;min-width:0;border:0;background:none;border-radius:999px;padding:6px 0;font-weight:600;font-size:12.5px;color:var(--mut);text-transform:capitalize}
 .months button[aria-pressed="true"]{background:var(--inv);color:var(--inv-fg)}
 
 /* planes */
@@ -302,7 +304,7 @@ const SUPABASE_KEY = 'sb_publishable_jlFt1IdNJINQYh0GgM6bmQ_yxHxSW69';
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: true, autoRefreshToken: true } });
 
 const $app = document.getElementById('app');
-const S = { cong: [], elim: [], miembros: [], pagos: [], paquetes: [], view: 'dash', filter: 'all', q: '', sel: null, tab: 'resumen', admins: [], mes: null, email: '' };
+const S = { cong: [], elim: [], miembros: [], pagos: [], anulados: [], bitacora: [], paquetes: [], view: 'dash', filter: 'all', q: '', sel: null, tab: 'resumen', admins: [], mes: null, email: '' };
 const DAY = 86400000;
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const fmtDate = (d) => (d ? new Date(/^\d{4}-\d{2}-\d{2}$/.test(d) ? d + 'T12:00:00' : d).toLocaleDateString('es', { day: 'numeric', month: 'short', year: 'numeric' }) : '—');
@@ -315,6 +317,7 @@ const initials = (n) => String(n || '?').split(/\s+/).filter(Boolean).slice(0, 2
 const I = {
   grid: '<rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/>',
   church: '<path d="M12 2v5M9.5 4.5h5"/><path d="M5 21V12l7-5 7 5v9z"/><path d="M10 21v-5a2 2 0 0 1 4 0v5"/>',
+  log: '<path d="M8 6h12M8 12h12M8 18h12"/><path d="M4 6h.01M4 12h.01M4 18h.01"/>',
   wallet: '<path d="M3 7a2 2 0 0 1 2-2h12v4"/><path d="M3 7v11a2 2 0 0 0 2 2h14a1 1 0 0 0 1-1v-9a1 1 0 0 0-1-1H5a2 2 0 0 1-2-2z"/><circle cx="16.5" cy="14.5" r="1.2"/>',
   plus: '<path d="M12 5v14M5 12h14"/>',
   moon: '<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>',
@@ -415,8 +418,10 @@ async function loadAll() {
   if (p.error) throw p.error;
   S.cong = (r.data ?? []).filter((c) => !c.eliminada_en);
   S.elim = (r.data ?? []).filter((c) => c.eliminada_en);
-  S.pagos = p.data ?? [];
+  S.pagos = (p.data ?? []).filter((x) => !x.anulado_en);
+  S.anulados = (p.data ?? []).filter((x) => x.anulado_en);
 }
+const logAcc = (accion, cong, detalle) => sb.rpc('portal_registrar_accion', { p_accion: accion, p_cong: cong ?? null, p_detalle: detalle ?? {} }).then(() => {}, () => {});
 const paq = (k) => S.paquetes.find((x) => x.clave === k);
 const over = (c) => !!paq(c.paquete)?.miembros_max && c.miembros > paq(c.paquete).miembros_max;
 async function reload() { await loadAll(); render(); }
@@ -434,9 +439,9 @@ const porVencer = (c) => c.activa && c.plan === 'premium' && c.plan_vence_en && 
 const alDia = (c) => c.activa && !c.solo_lectura && !(c.plan === 'premium' && c.plan_vence_en && daysLeft(c.plan_vence_en) <= 5);
 const monthKey = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
 const monthName = (k, long) => new Date(k + '-15').toLocaleDateString('es', long ? { month: 'long', year: 'numeric' } : { month: 'short' }).replace('.', '');
-function last7() {
+function last7() {  // últimos 12 meses (nombre histórico)
   const out = [], n = new Date();
-  for (let i = 6; i >= 0; i--) out.push(monthKey(new Date(n.getFullYear(), n.getMonth() - i, 1)));
+  for (let i = 11; i >= 0; i--) out.push(monthKey(new Date(n.getFullYear(), n.getMonth() - i, 1)));
   return out;
 }
 function mainCurrency() {
@@ -497,7 +502,7 @@ function actionGroup(title, list, why) {
 }
 
 /* ───────── estructura ───────── */
-const NAV = [['dash', 'grid', 'Resumen'], ['cong', 'church', 'Congregaciones'], ['cobros', 'wallet', 'Cobros'], ['nueva', 'plus', 'Nueva congregación']];
+const NAV = [['dash', 'grid', 'Resumen'], ['cong', 'church', 'Congregaciones'], ['cobros', 'wallet', 'Cobros'], ['bitacora', 'log', 'Bitácora'], ['nueva', 'plus', 'Nueva congregación']];
 function renderShell() {
   S.mes = S.mes ?? monthKey(new Date());
   $app.innerHTML = `
@@ -520,7 +525,11 @@ function renderShell() {
     </div>
   </div>
   <div id="layer"></div>`;
-  $app.querySelectorAll('.nb[data-v]').forEach((b) => (b.onclick = () => { S.view = b.dataset.v; render(); window.scrollTo({ top: 0 }); }));
+  $app.querySelectorAll('.nb[data-v]').forEach((b) => (b.onclick = async () => {
+    S.view = b.dataset.v;
+    if (S.view === 'bitacora') { const r = await sb.from('bitacora').select('*').order('creado_en', { ascending: false }).limit(500); S.bitacora = r.data ?? []; if (r.error) toast(friendly(r.error), true); }
+    render(); window.scrollTo({ top: 0 });
+  }));
   document.getElementById('out').onclick = async () => { await sb.auth.signOut(); S.sel = null; renderLogin(); };
   document.getElementById('th').onclick = toggleTheme;
   const gq = document.getElementById('gq');
@@ -541,7 +550,7 @@ function render() {
   const nPv = S.cong.filter(porVencer).length + S.cong.filter(pruebaPorTerminar).length, nEx = S.cong.filter((c) => c.solo_lectura).length;
   const d = $app.querySelector('[data-dot="cong"]'); if (d) d.classList.toggle('hide', !(nPv || nEx));
   const main = document.getElementById('main');
-  main.innerHTML = S.view === 'dash' ? viewDash() : S.view === 'cong' ? viewCong() : S.view === 'cobros' ? viewCobros() : viewNueva();
+  main.innerHTML = S.view === 'dash' ? viewDash() : S.view === 'cong' ? viewCong() : S.view === 'cobros' ? viewCobros() : S.view === 'bitacora' ? viewBitacora() : viewNueva();
   bindMain();
   renderPanel();
 }
@@ -553,7 +562,7 @@ function viewDash() {
   const max = Math.max(...vals, 1);
   const top = Math.ceil(max / 4 / (max > 400 ? 100 : max > 40 ? 10 : 1)) * 4 * (max > 400 ? 100 : max > 40 ? 10 : 1) || 4;
   const total = S.pagos.filter((p) => p.moneda === cur).reduce((s, p) => s + Number(p.monto), 0);
-  const prevAvg = months.slice(0, -1).reduce((s, m) => s + sumMonth(m, cur), 0) / 6;
+  const prevAvg = months.slice(0, -1).reduce((s, m) => s + sumMonth(m, cur), 0) / (months.length - 1);
   const thisM = sumMonth(monthKey(new Date()), cur), extra = thisM - prevAvg;
   const others = [...new Set(S.pagos.map((p) => p.moneda))].filter((m) => m !== cur);
   const idx = Math.max(0, months.indexOf(k));
@@ -755,6 +764,38 @@ function viewCobros() {
         <td class="r num"><b>${money(p.monto, p.moneda)}</b></td>
         <td class="r"><button class="lk mut" data-anular="${p.id}">Anular</button></td></tr>`).join('')}</tbody></table></div>`
       : `<div class="empty">Todavía no hay pagos registrados.</div>`}
+  </section>
+  ${S.anulados.length ? `<section class="card" style="margin-top:16px">
+    <div class="ct"><h2>Pagos anulados</h2><span class="chip">${S.anulados.length}</span></div>
+    <p class="note" style="margin:-8px 0 8px">No cuentan en ningún total. Se conservan como respaldo.</p>
+    <div class="tbl"><table><thead><tr><th>Fecha</th><th>Congregación</th><th>Motivo</th><th class="r">Monto</th></tr></thead>
+    <tbody>${S.anulados.map((p) => `<tr><td class="num">${fmtDate(p.fecha_pago)}<div class="mut">anulado ${fmtDate(p.anulado_en)}</div></td>
+      <td>${esc(names[p.congregacion_id] ?? '—')}</td><td>${esc(p.anulado_motivo || '—')}</td>
+      <td class="r num" style="text-decoration:line-through">${money(p.monto, p.moneda)}</td></tr>`).join('')}</tbody></table></div>
+  </section>` : ''}`;
+}
+const ACC = { pago_registrado: 'Pago registrado', pago_anulado: 'Pago anulado', congregacion_creada: 'Congregación creada', congregacion_eliminada: 'Congregación eliminada', congregacion_restaurada: 'Congregación restaurada', congregacion_suspendida: 'Congregación suspendida', congregacion_reactivada: 'Congregación reactivada', plan_modificado: 'Plan modificado', admin_cambiado: 'Administrador cambiado', admin_creado: 'Administrador creado', admin_quitado: 'Administrador degradado', clave_restablecida: 'Contraseña restablecida' };
+function accDetalle(b) {
+  const d = b.detalle || {};
+  if (d.monto != null) return money(d.monto, d.moneda) + (d.motivo ? ' · ' + d.motivo : '') + (d.meses ? ` · ${d.meses} m` : '');
+  if (b.accion === 'plan_modificado') return `${d.plan?.[0] ?? '—'} → ${d.plan?.[1] ?? '—'} · vence ${fmtDate(d.vence?.[1])}`;
+  return d.nombre || d.nivel || '';
+}
+function viewBitacora() {
+  const f = S.bf ?? 'all';
+  const rows = S.bitacora.filter((b) => f === 'all' || b.accion === f);
+  return `
+  <div class="head"><h1>Bitácora</h1>
+    <button class="btn s" data-act="export-bit">${ico('dl')}Exportar CSV</button></div>
+  <section class="card">
+    <div class="ct"><h2>Acciones del portal</h2>
+      <select class="sel" id="bf" aria-label="Filtrar"><option value="all">Todas</option>${Object.entries(ACC).map(([k, v]) => `<option value="${k}" ${f === k ? 'selected' : ''}>${v}</option>`).join('')}</select></div>
+    ${rows.length ? `<div class="tbl"><table><thead><tr><th>Cuándo</th><th>Acción</th><th>Congregación</th><th>Detalle</th><th>Quién</th></tr></thead>
+      <tbody>${rows.map((b) => `<tr><td class="num">${new Date(b.creado_en).toLocaleString('es', { dateStyle: 'medium', timeStyle: 'short' })}</td>
+        <td><b>${esc(ACC[b.accion] ?? b.accion)}</b></td><td>${esc(b.congregacion_nombre || '—')}</td>
+        <td>${esc(accDetalle(b))}</td><td class="mut">${esc(b.actor_email || '—')}</td></tr>`).join('')}</tbody></table></div>`
+      : '<div class="empty">Aún no hay acciones registradas.</div>'}
+    <p class="note" style="margin-top:10px">Se muestran las últimas 500. Nadie puede editar ni borrar este registro desde el portal.</p>
   </section>`;
 }
 
@@ -798,10 +839,15 @@ function bindMain() {
   m.querySelectorAll('[data-mes]').forEach((b) => (b.onclick = () => { S.mes = b.dataset.mes; render(); }));
   const flt = document.getElementById('flt');
   if (flt) flt.onchange = () => { S.filter = flt.value; const t = document.getElementById('tablebox'); t.innerHTML = tableHtml(S.view === 'dash' ? 6 : 999); bindTable(); };
+  const bf = document.getElementById('bf');
+  if (bf) bf.onchange = () => { S.bf = bf.value; render(); };
   const mon = document.getElementById('mon');
   if (mon) mon.onchange = () => { S.pm = mon.value; render(); };
   m.querySelectorAll('[data-act="export"]').forEach((b) => (b.onclick = () => {
-    if (S.view === 'cobros') {
+    if (S.view === 'bitacora') {
+      download('bitacora.csv', [['Fecha', 'Acción', 'Congregación', 'Detalle', 'Quién'],
+        ...S.bitacora.map((b) => [b.creado_en, ACC[b.accion] ?? b.accion, b.congregacion_nombre, accDetalle(b), b.actor_email])]);
+    } else if (S.view === 'cobros') {
       const names = Object.fromEntries(S.cong.map((c) => [c.id, c.nombre]));
       download('cobros.csv', [['Fecha', 'Congregación', 'Monto', 'Moneda', 'Método', 'Referencia', 'Meses', 'Vence', 'Nota'],
         ...S.pagos.map((p) => [p.fecha_pago, names[p.congregacion_id], p.monto, p.moneda, p.metodo, p.referencia, p.meses, p.vence_resultante?.slice(0, 10), p.nota])]);
@@ -812,8 +858,9 @@ function bindMain() {
     toast('Archivo descargado.');
   }));
   m.querySelectorAll('[data-anular]').forEach((b) => (b.onclick = async () => {
-    if (!confirm('¿Anular este pago?\n\nSe borra del registro, pero el vencimiento del plan NO cambia. Si hace falta, ajústalo a mano en la congregación.')) return;
-    const { error } = await sb.from('pagos').delete().eq('id', b.dataset.anular);
+    const motivo = prompt('¿Por qué se anula este pago?\n\nQueda en el historial con su motivo, pero el vencimiento del plan NO cambia. Si hace falta, ajústalo a mano en la congregación.');
+    if (!motivo || !motivo.trim()) return;
+    const { error } = await sb.rpc('portal_anular_pago', { p_id: b.dataset.anular, p_motivo: motivo });
     if (error) return toast(friendly(error), true);
     toast('Pago anulado.'); await reload();
   }));
@@ -829,6 +876,7 @@ function bindMain() {
     });
     btn.disabled = false; btn.textContent = 'Crear congregación';
     if (error) return toast(/duplicate|already/i.test(error.message) ? 'Ese teléfono o código ya existe.' : friendly(error), true);
+    logAcc('congregacion_creada', data.id, { nombre: v('n1') });
     const msg = `Bienvenido a Congrega.\n\n1. Instala la app Congrega.\n2. Escribe el código de tu congregación: ${data.codigo}\n3. Ingresa con tu teléfono ${v('n5').replace(/\D/g, '')} y la contraseña: ${v('n6')}\n\nDesde ahí podrás aprobar a tus miembros y publicar comunicados.`;
     document.getElementById('nres').innerHTML = `
       <section class="card" style="max-width:680px;margin-top:16px">
@@ -1020,6 +1068,7 @@ function renderPanel() {
     if (!confirm(ant ? '¿Cambiar de administrador? Los administradores actuales pasarán a ' + ant + '.' : '¿Nombrar a este miembro como administrador también?')) return;
     const { error } = await sb.rpc('portal_cambiar_admin', { p_cong: c.id, p_nuevo: nuevo, p_anterior: ant });
     if (error) return toast(friendly(error), true);
+    logAcc('admin_cambiado', c.id, { nuevo, anterior: ant });
     toast('Administrador actualizado.'); await reload(); openCong(c.id);
   };
   const a6 = document.getElementById('a6'); if (a6) a6.onclick = () => (document.getElementById('a5').value = genPass());
@@ -1031,6 +1080,7 @@ function renderPanel() {
     const { data, error } = await sb.rpc('portal_nuevo_admin', { p_cong: c.id, p_nombre: v('a3'), p_telefono: v('a4'), p_password: v('a5'), p_anterior: ant });
     if (error) return toast(friendly(error), true);
     copy(`Bienvenido a Congrega.\n\n1. Instala la app Congrega.\n2. Escribe el código de tu congregación: ${data.codigo}\n3. Ingresa con tu teléfono ${v('a4').replace(/\D/g, '')} y la contraseña: ${v('a5')}`, 'Administrador creado. Datos copiados para enviárselos.');
+    logAcc('admin_creado', c.id, { nombre: v('a3') });
     await reload(); openCong(c.id);
   };
   layer.querySelectorAll('[data-quitar]').forEach((b) => (b.onclick = async () => {
@@ -1038,6 +1088,7 @@ function renderPanel() {
     if (!nivel) return;
     const { error } = await sb.rpc('portal_quitar_admin', { p_cong: c.id, p_usuario: b.dataset.quitar, p_nivel: nivel.trim().toLowerCase() });
     if (error) return toast(friendly(error), true);
+    logAcc('admin_quitado', c.id, { usuario: b.dataset.quitar, nivel: nivel.trim().toLowerCase() });
     toast('Nivel actualizado.'); await reload(); openCong(c.id);
   }));
   const bk = document.getElementById('bk');
@@ -1069,6 +1120,7 @@ function renderPanel() {
     const { error } = await sb.rpc('portal_restablecer_clave', { p_usuario: id, p_password: pw });
     if (error) return toast(friendly(error), true);
     inp.value = '';
+    logAcc('clave_restablecida', c.id, { usuario: id });
     copy(`Teléfono: ${b.dataset.tel}\nContraseña nueva: ${pw}`, 'Contraseña cambiada. Datos copiados para enviárselos.');
   }));
 }
