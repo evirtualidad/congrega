@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Animated, Pressable, View } from 'react-native';
+import { Animated, Image, Linking, Pressable, View } from 'react-native';
 import { Badge, Button, Field, IconButton, Segmented, Toggle } from '../ui/Controls';
 import { Card, Sheet, TAB_SPACE, useBarColor, useInsets } from '../ui/Chrome';
 import { DatePicker } from '../ui/DateTime';
@@ -11,6 +11,8 @@ import { R, useTheme } from '../theme';
 import { useApp } from '../data/store';
 import { supabase } from '../lib/supabase';
 import { ProjectsPanel } from './FinanceProjects';
+import { movementsCsv, shareCsv } from '../lib/finExport';
+import { pickCompressed } from '../lib/pickImage';
 
 /* ───────── utilidades ───────── */
 import { CURRENCIES, pad, ymd, fromYmd, monthKey, monthLabel, shiftMonth, dayLabel, money, parseAmount, errText } from '../lib/finFormat';
@@ -29,6 +31,7 @@ interface Mov {
   descripcion: string | null;
   anulado_en: string | null;
   anulado_motivo: string | null;
+  comprobante: string | null;
 }
 interface Visible {
   id: string;
@@ -284,7 +287,7 @@ function Manage() {
       supabase.from('fin_categorias').select('id, tipo, nombre').eq('activa', true).order('nombre'),
       supabase
         .from('fin_movimientos')
-        .select('id, tipo, categoria_id, monto, fecha, descripcion, anulado_en, anulado_motivo')
+        .select('id, tipo, categoria_id, monto, fecha, descripcion, anulado_en, anulado_motivo, comprobante')
         .order('fecha', { ascending: false })
         .order('creado_en', { ascending: false })
         .limit(1000),
@@ -306,6 +309,14 @@ function Manage() {
   const ing = inMonth.filter((m) => !m.anulado_en && m.tipo === 'ingreso').reduce((s, m) => s + m.monto, 0);
   const gas = inMonth.filter((m) => !m.anulado_en && m.tipo === 'gasto').reduce((s, m) => s + m.monto, 0);
   const closed = (d: string) => !!cfg.closedUntil && d <= cfg.closedUntil;
+  const exportCsv = async (rows: Mov[], name: string) => {
+    try {
+      const ok = await shareCsv(name, movementsCsv([...rows].reverse().map((m) => ({ ...m, categoria: m.tipo === 'saldo_inicial' ? '' : (catName[m.categoria_id ?? ''] ?? '') }))));
+      if (!ok) app.showToast({ kind: 'error', message: 'Este dispositivo no puede compartir archivos.' });
+    } catch {
+      app.showToast({ kind: 'error', message: 'No pudimos crear el archivo. Intenta de nuevo.' });
+    }
+  };
 
   return (
     <>
@@ -377,6 +388,26 @@ function Manage() {
           </Reveal>
 
           <MonthBar month={month} setMonth={setMonth} />
+          <View style={{ flexDirection: 'row', gap: 10 }}>
+            <Button
+              label="Exportar mes"
+              icon="file"
+              variant="soft"
+              small
+              style={{ flex: 1 }}
+              disabled={!inMonth.length}
+              onPress={() => void exportCsv(inMonth, `Finanzas ${month}`)}
+            />
+            <Button
+              label="Exportar todo"
+              icon="file"
+              variant="soft"
+              small
+              style={{ flex: 1 }}
+              disabled={!movs?.length}
+              onPress={() => void exportCsv(movs ?? [], 'Finanzas completo')}
+            />
+          </View>
 
           {movs && inMonth.length === 0 && <EmptyState icon="wallet" tint={1} title="Sin movimientos este mes" text="Registra la ofrenda de la reunión con el botón Ingreso." />}
           <View style={{ gap: 10 }}>
@@ -388,7 +419,7 @@ function Manage() {
                   key={m.id}
                   accessibilityRole="button"
                   accessibilityLabel={`${name}, ${money(m.monto, cur)}`}
-                  disabled={!!m.anulado_en || closed(m.fecha)}
+                  disabled={!m.comprobante && (!!m.anulado_en || closed(m.fecha))}
                   onPress={() => setVoiding(m)}
                 >
                   <Card style={{ gap: 4, opacity: m.anulado_en ? 0.6 : 1 }}>
@@ -421,6 +452,7 @@ function Manage() {
                       </Txt>
                       {m.anulado_en && <Badge label="Anulado" tone="danger" />}
                       {closed(m.fecha) && !m.anulado_en && <Badge label="Cerrado" tone="neutral" icon="lock" />}
+                      {!!m.comprobante && <Badge label="Comprobante" tone="neutral" icon="paperclip" />}
                     </View>
                     {!!m.anulado_motivo && (
                       <Txt v="tiny" color="inkSoft">
@@ -456,7 +488,7 @@ function Manage() {
       )}
 
       <MovementSheet kind={form} cats={cats} cur={cur} closedUntil={cfg.closedUntil} onClose={() => setForm(null)} onDone={reload} />
-      <VoidSheet mov={voiding} cur={cur} onClose={() => setVoiding(null)} onDone={reload} />
+      <VoidSheet mov={voiding} cur={cur} locked={!!voiding && (!!voiding.anulado_en || closed(voiding.fecha))} onClose={() => setVoiding(null)} onDone={reload} />
       <CloseSheet open={closing} closedUntil={cfg.closedUntil} onClose={() => setClosing(false)} onDone={reload} />
     </>
   );
@@ -486,9 +518,12 @@ function MovementSheet({
   const [date, setDate] = useState(Date.now());
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
+  const [photo, setPhoto] = useState<string | null>(null);
+  const app = useApp();
 
   useEffect(() => {
     if (kind) {
+      setPhoto(null);
       setCat(options[0]?.id ?? '');
       setAmount('');
       setNote('');
@@ -503,15 +538,22 @@ function MovementSheet({
     if (!Number.isFinite(n) || n <= 0) return setErr('Escribe un monto mayor que cero.');
     if (closedUntil && ymd(date) <= closedUntil) return setErr('Ese periodo ya está cerrado. Elige una fecha posterior.');
     setBusy(true);
-    const { error } = await supabase.rpc('fin_registrar', {
+    const { data: newId, error } = await supabase.rpc('fin_registrar', {
       p_tipo: kind,
       p_categoria: cat,
       p_monto: n,
       p_fecha: ymd(date),
       p_descripcion: note.trim() || null,
     });
+    if (error) {
+      setBusy(false);
+      return setErr(errText(error));
+    }
+    if (photo && newId && app.cong) {
+      const r = await attachReceipt(app.cong.id, String(newId), photo);
+      if (r) app.showToast({ kind: 'error', message: `Se guardó el movimiento, pero la foto no: ${r}` });
+    }
     setBusy(false);
-    if (error) return setErr(errText(error));
     onClose();
     await onDone();
   };
@@ -558,6 +600,26 @@ function MovementSheet({
         <Txt v="smallS">Fecha</Txt>
         <DatePicker value={date} onChange={setDate} />
       </View>
+      <View style={{ gap: 8 }}>
+        <Txt v="smallS">Comprobante (opcional)</Txt>
+        {photo ? (
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+            <Image source={{ uri: photo }} style={{ width: 64, height: 64, borderRadius: R.ctrl }} accessibilityLabel="Foto del comprobante" />
+            <Button label="Quitar" icon="x" variant="soft" small onPress={() => setPhoto(null)} />
+          </View>
+        ) : (
+          <Button
+            label="Adjuntar foto"
+            icon="image"
+            variant="soft"
+            small
+            onPress={async () => {
+              const [p] = await pickCompressed(1);
+              if (p?.kind === 'uri') setPhoto(p.uri);
+            }}
+          />
+        )}
+      </View>
       {!!err && (
         <Txt v="small" color="danger">
           {err}
@@ -567,8 +629,28 @@ function MovementSheet({
   );
 }
 
+/** Sube la foto al almacén privado y la liga al movimiento. Devuelve el error, o null si salió bien. */
+async function attachReceipt(congId: string, movId: string, uri: string): Promise<string | null> {
+  try {
+    const buf = await (await fetch(uri)).arrayBuffer();
+    const path = `${congId}/${movId}-${Date.now()}.jpg`;
+    const up = await supabase.storage.from('comprobantes').upload(path, buf, { contentType: 'image/jpeg' });
+    if (up.error) return errText(up.error);
+    const { error } = await supabase.rpc('fin_adjuntar_comprobante', { p_id: movId, p_ruta: path });
+    if (error) {
+      await supabase.storage.from('comprobantes').remove([path]);
+      return errText(error);
+    }
+    return null;
+  } catch (e) {
+    return errText(e);
+  }
+}
+
 /* ───────── anular ───────── */
-function VoidSheet({ mov, cur, onClose, onDone }: { mov: Mov | null; cur: string; onClose: () => void; onDone: () => Promise<void> }) {
+function VoidSheet({ mov, cur, locked, onClose, onDone }: { mov: Mov | null; cur: string; locked: boolean; onClose: () => void; onDone: () => Promise<void> }) {
+  const app = useApp();
+  const [working, setWorking] = useState(false);
   const [reason, setReason] = useState('');
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
@@ -590,13 +672,59 @@ function VoidSheet({ mov, cur, onClose, onDone }: { mov: Mov | null; cur: string
     await onDone();
   };
   return (
-    <Sheet visible={!!mov} onClose={onClose} title="Anular movimiento" footer={<Button label={busy ? 'Anulando…' : 'Anular'} variant="danger" disabled={busy} onPress={go} />}>
+    <Sheet
+      visible={!!mov}
+      onClose={onClose}
+      title={locked ? 'Movimiento' : 'Anular movimiento'}
+      footer={locked ? undefined : <Button label={busy ? 'Anulando…' : 'Anular'} variant="danger" disabled={busy} onPress={go} />}
+    >
       {mov && (
         <Txt color="inkSoft">
-          {`${mov.tipo === 'gasto' ? 'Gasto' : mov.tipo === 'saldo_inicial' ? 'Saldo inicial' : 'Ingreso'} de ${money(mov.monto, cur)} del ${dayLabel(mov.fecha)}. No se borra: queda tachado con su motivo y deja de contar en el saldo.`}
+          {`${mov.tipo === 'gasto' ? 'Gasto' : mov.tipo === 'saldo_inicial' ? 'Saldo inicial' : 'Ingreso'} de ${money(mov.monto, cur)} del ${dayLabel(mov.fecha)}.${locked ? '' : ' No se borra: queda tachado con su motivo y deja de contar en el saldo.'}`}
         </Txt>
       )}
-      <Field label="Motivo" value={reason} onChangeText={setReason} placeholder="Ej. Error de digitación" maxLength={200} />
+      {mov && (mov.comprobante || !locked) && (
+        <View style={{ flexDirection: 'row', gap: 10 }}>
+          {mov.comprobante && (
+            <Button
+              label="Ver comprobante"
+              icon="image"
+              variant="soft"
+              small
+              style={{ flex: 1 }}
+              disabled={working}
+              onPress={async () => {
+                setWorking(true);
+                const { data, error } = await supabase.storage.from('comprobantes').createSignedUrl(mov.comprobante!, 120);
+                setWorking(false);
+                if (error || !data?.signedUrl) return app.showToast({ kind: 'error', message: 'No pudimos abrir el comprobante.' });
+                void Linking.openURL(data.signedUrl);
+              }}
+            />
+          )}
+          {!locked && (
+            <Button
+              label={mov.comprobante ? 'Cambiar foto' : 'Adjuntar foto'}
+              icon="paperclip"
+              variant="soft"
+              small
+              style={{ flex: 1 }}
+              disabled={working}
+              onPress={async () => {
+                const [p] = await pickCompressed(1);
+                if (p?.kind !== 'uri' || !app.cong) return;
+                setWorking(true);
+                const r = await attachReceipt(app.cong.id, mov.id, p.uri);
+                setWorking(false);
+                if (r) return app.showToast({ kind: 'error', message: r });
+                onClose();
+                await onDone();
+              }}
+            />
+          )}
+        </View>
+      )}
+      {!locked && <Field label="Motivo" value={reason} onChangeText={setReason} placeholder="Ej. Error de digitación" maxLength={200} />}
       {!!err && (
         <Txt v="small" color="danger">
           {err}

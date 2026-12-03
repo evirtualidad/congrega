@@ -128,3 +128,11 @@ Conserva el diseño de la versión oficial (índigo, Bricolage + Figtree, pastel
 - El encargado (cualquier miembro) registra los aportes, de cualquier monto, de un miembro o de otra persona; se anulan con motivo. La barra de avance suma los aportes vigentes.
 - Todos los miembros ven el avance de cada proyecto y lo que aportaron ellos; los aportes de otros solo los ven tesorería y el encargado.
 - Migración `20261206_finanzas_proyectos.sql`.
+
+## Etapa 6C — Reportes, comprobantes y recordatorios (Finanzas)
+- **Exportar a CSV** (se comparte desde el menú del teléfono): movimientos del mes o todos (pestaña Resumen) y aportes de cada proyecto. Abre bien en Excel y Google Sheets (UTF-8, celdas protegidas contra fórmulas).
+- **Recibo de aporte**: al tocar un aporte, "Enviar recibo" genera un texto con proyecto, monto, fecha, total del aportante y lo que falta de la meta; se envía por WhatsApp u otra app. "Anular" sigue ahí.
+- **Comprobante (foto)** en ingresos y gastos: se adjunta al registrar o después (Adjuntar/Cambiar foto, Ver comprobante). Se guarda en un almacén **privado** (`comprobantes`), visible solo para tesorería y administración de esa congregación (enlace firmado de 2 minutos).
+- **Recordatorio de proyecto por vencer**: cada día (8:00 Honduras), si la fecha límite es en 3 días o menos y la meta no se cumplió, aviso push al encargado, tesoreros y administradores (una vez por fecha límite). Edge function `push` v14.
+- Migración: `20261207_finanzas_reportes.sql` (ya aplicada).
+- Pendiente de probar en dispositivo; requiere APK nuevo (expo-file-system / expo-sharing).

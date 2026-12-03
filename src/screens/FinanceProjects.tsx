@@ -10,6 +10,7 @@ import { R, useTheme } from '../theme';
 import { FinProject, useApp } from '../data/store';
 import { supabase } from '../lib/supabase';
 import { dayLabel, errText, fromYmd, money, parseAmount, ymd } from '../lib/finFormat';
+import { aportesCsv, shareCsv, shareReceipt } from '../lib/finExport';
 
 interface Aporte {
   id: string;
@@ -218,6 +219,7 @@ function ProjectDetail({ project: p, currency, canAdmin, onBack, onEdit }: { pro
   const [rows, setRows] = useState<Aporte[] | null>(null);
   const [adding, setAdding] = useState(false);
   const [voiding, setVoiding] = useState<Aporte | null>(null);
+  const [acting, setActing] = useState<Aporte | null>(null);
   const names = useMemo(() => Object.fromEntries(app.members.map((m) => [m.id, m.name])), [app.members]);
 
   const load = useCallback(async () => {
@@ -237,6 +239,25 @@ function ProjectDetail({ project: p, currency, canAdmin, onBack, onEdit }: { pro
   };
 
   const left = Math.max(0, p.goal - p.raised);
+  const who = (a: Aporte) => a.aportante_nombre ?? names[a.miembro_id ?? ''] ?? 'Miembro';
+  const sameDonor = (a: Aporte, b: Aporte) => (a.miembro_id ? a.miembro_id === b.miembro_id : !b.miembro_id && a.aportante_nombre === b.aportante_nombre);
+  const exportCsv = async () => {
+    try {
+      const ok = await shareCsv(`Aportes ${p.name}`, aportesCsv([...(rows ?? [])].reverse().map((a) => ({ ...a, nombre: who(a) }))));
+      if (!ok) app.showToast({ kind: 'error', message: 'Este dispositivo no puede compartir archivos.' });
+    } catch {
+      app.showToast({ kind: 'error', message: 'No pudimos crear el archivo. Intenta de nuevo.' });
+    }
+  };
+  const sendReceipt = async (a: Aporte) => {
+    const total = (rows ?? []).filter((r) => !r.anulado_en && sameDonor(r, a)).reduce((t, r) => t + r.monto, 0);
+    setActing(null);
+    try {
+      await shareReceipt({ congregation: app.cong?.name ?? '', project: p.name, person: who(a), amount: a.monto, date: a.fecha, total, raised: p.raised, goal: p.goal, currency });
+    } catch {
+      app.showToast({ kind: 'error', message: 'No pudimos abrir el menú de compartir.' });
+    }
+  };
   return (
     <>
       <View style={{ flexDirection: 'row' }}>
@@ -297,7 +318,10 @@ function ProjectDetail({ project: p, currency, canAdmin, onBack, onEdit }: { pro
         )}
       </Card>
 
-      <Txt v="h3">{manager ? 'Aportes' : 'Tus aportes'}</Txt>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+        <Txt v="h3">{manager ? 'Aportes' : 'Tus aportes'}</Txt>
+        {manager && !!rows?.length && <Button label="Exportar" icon="file" variant="soft" small onPress={() => void exportCsv()} />}
+      </View>
       {rows && rows.length === 0 && (
         <EmptyState
           icon="wallet"
@@ -308,11 +332,11 @@ function ProjectDetail({ project: p, currency, canAdmin, onBack, onEdit }: { pro
       )}
       <View style={{ gap: 10 }}>
         {(rows ?? []).map((a) => (
-          <Pressable key={a.id} accessibilityRole="button" disabled={!manager || !!a.anulado_en || p.closed} onPress={() => setVoiding(a)}>
+          <Pressable key={a.id} accessibilityRole="button" disabled={!manager || !!a.anulado_en} onPress={() => setActing(a)}>
             <Card style={{ gap: 4, opacity: a.anulado_en ? 0.6 : 1 }}>
               <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 12 }}>
                 <Txt v="smallS" style={{ flex: 1 }}>
-                  {a.aportante_nombre ?? names[a.miembro_id ?? ''] ?? 'Miembro'}
+                  {who(a)}
                 </Txt>
                 <Txt v="smallS" color="success" style={a.anulado_en ? { textDecorationLine: 'line-through' } : undefined}>
                   +{money(a.monto, currency)}
@@ -336,6 +360,25 @@ function ProjectDetail({ project: p, currency, canAdmin, onBack, onEdit }: { pro
       </View>
 
       <AporteSheet open={adding} project={p} currency={currency} onClose={() => setAdding(false)} onDone={reload} />
+      <Sheet visible={!!acting} onClose={() => setActing(null)} title="Aporte">
+        {acting && (
+          <>
+            <Txt color="inkSoft">{`${who(acting)} · ${money(acting.monto, currency)} · ${dayLabel(acting.fecha)}`}</Txt>
+            <Button label="Enviar recibo" icon="send" onPress={() => void sendReceipt(acting)} />
+            {!p.closed && (
+              <Button
+                label="Anular aporte"
+                icon="ban"
+                variant="danger"
+                onPress={() => {
+                  setVoiding(acting);
+                  setActing(null);
+                }}
+              />
+            )}
+          </>
+        )}
+      </Sheet>
       <ReasonSheet
         open={!!voiding}
         title="Anular aporte"
