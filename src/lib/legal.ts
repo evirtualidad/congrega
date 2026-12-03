@@ -7,7 +7,7 @@
  */
 export const SOPORTE_EMAIL = 'soporte@congrega.app';
 export const RESPONSABLE = 'el equipo de Congrega';
-export const LEGAL_FECHA = '18 de noviembre de 2026';
+export const LEGAL_FECHA = '3 de diciembre de 2026';
 
 export type LegalKind = 'privacy' | 'terms';
 export type LegalDoc = { title: string; sections: { h: string; p: string[] }[] };
@@ -30,6 +30,9 @@ export const LEGAL: Record<LegalKind, LegalDoc> = {
           'La congregación a la que perteneces, tu nivel (miembro, líder o administrador) y el estado de tu cuenta.',
           'Lo que publicas: comunicados, peticiones de oración e imágenes. También tu actividad dentro de la app: "Me gusta", comunicados leídos y peticiones por las que estás orando.',
           'Un identificador de tu dispositivo para enviarte notificaciones, solo si las aceptas.',
+          'Tu confirmación de asistencia a los eventos, si la das.',
+          'Si tu congregación usa el módulo de Finanzas: los registros contables que sus encargados anotan (ofrendas, gastos, aportes a proyectos con el nombre de quien aportó, montos y fechas) y, si los adjuntan, fotos de comprobantes.',
+          'Para que la app abra sin internet, guarda en tu teléfono una copia de lo último que viste (comunicados, peticiones, eventos, grupos y miembros). Se borra al cerrar sesión.',
           'No recogemos tu ubicación, tus contactos ni datos para publicidad, y no usamos herramientas de seguimiento ni de análisis de terceros.',
         ],
       },
@@ -45,6 +48,7 @@ export const LEGAL: Record<LegalKind, LegalDoc> = {
         p: [
           'Los miembros de tu congregación ven tu nombre junto a lo que publicas. Los líderes y administradores de tu congregación también ven tu teléfono.',
           'Las peticiones marcadas como anónimas no muestran tu nombre a los demás miembros, pero los líderes y administradores pueden ver quién las envió para poder moderar.',
+          'Finanzas: los administradores, los tesoreros y el encargado de cada proyecto ven los registros y las fotos de comprobantes. Los demás miembros solo ven los totales colectivos de las ofrendas (por reunión, nunca quién dio) y solo si el administrador lo permite, además de tus propios aportes a un proyecto y el avance de cada proyecto.',
           'Nadie fuera de tu congregación puede ver tu contenido ni tus datos.',
         ],
       },
@@ -59,6 +63,7 @@ export const LEGAL: Record<LegalKind, LegalDoc> = {
         p: [
           'Los comunicados y las peticiones se eliminan solos cuando termina la duración que se eligió al publicarlos. Las imágenes se borran con ellos.',
           'Tu cuenta se conserva hasta que la elimines.',
+          'Los registros de Finanzas no se borran, se anulan con su motivo, para que la contabilidad de la congregación siempre cuadre. Si eliminas tu cuenta, tu nombre deja de aparecer en tus aportes, pero los montos se conservan.',
         ],
       },
       {
@@ -110,6 +115,13 @@ export const LEGAL: Record<LegalKind, LegalDoc> = {
         p: [
           'Toda congregación nueva tiene una prueba de 14 días con todas las funciones. Después, para seguir usando Congrega se requiere una suscripción mensual que contrata la congregación con su administrador, fuera de la app. Los miembros nunca pagan dentro de Congrega.',
           'Los administradores reciben un aviso 3 días antes de que termine la prueba. Si la prueba o la suscripción vencen, la app se bloquea para toda la congregación hasta que se active o renueve la suscripción; el contenido se conserva y vuelve a estar disponible al hacerlo.',
+        ],
+      },
+      {
+        h: 'Finanzas',
+        p: [
+          'El módulo de Finanzas es una herramienta para que la congregación lleve el control de sus ofrendas, gastos y proyectos. Congrega no recibe, guarda ni transfiere dinero y no procesa pagos.',
+          'Cada congregación es responsable de la veracidad de sus registros y de quién los maneja. Los registros no se borran: se anulan con un motivo, y un periodo cerrado ya no se puede modificar.',
         ],
       },
       {

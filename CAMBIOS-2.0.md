@@ -140,3 +140,9 @@ Conserva el diseño de la versión oficial (índigo, Bricolage + Figtree, pastel
 - **Recordatorio de proyecto por vencer**: cada día (8:00 Honduras), si la fecha límite es en 3 días o menos y la meta no se cumplió, aviso push al encargado, tesoreros y administradores (una vez por fecha límite). Edge function `push` v14.
 - Migración: `20261207_finanzas_reportes.sql` (ya aplicada).
 - Pendiente de probar en dispositivo; requiere APK nuevo (expo-file-system / expo-sharing).
+
+## Etapa 7 (inicio) — Textos legales al día
+- Política de privacidad: ahora cubre asistencia a eventos, datos y fotos de comprobantes de Finanzas (quién los ve), la copia sin conexión y la conservación de registros contables.
+- Términos: sección nueva "Finanzas" (Congrega no maneja dinero; cada congregación responde por sus registros).
+- Fecha de actualización: 3 de diciembre de 2026. Páginas web regeneradas en `legal/`.
+- Pendiente antes de publicar: correo real de soporte, nombre del responsable y revisión por un abogado (nota en `src/lib/legal.ts`).
