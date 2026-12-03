@@ -122,3 +122,9 @@ Conserva el diseño de la versión oficial (índigo, Bricolage + Figtree, pastel
 - Ingresos y gastos por categoría, saldo, resumen mensual, anulación con motivo (nada se borra) y cierre de periodo.
 - Rol de tesorero (lo nombra el administrador); el administrador decide si los miembros ven los totales de ofrenda (nunca quién dio ni los gastos).
 - Migración `20261205_finanzas_base.sql`; todo se escribe con funciones y queda en `fin_bitacora`.
+
+## Etapa 6B — Proyectos con meta
+- Finanzas → Proyectos: el administrador o tesorero crea un proyecto con meta, descripción, fecha límite opcional y un encargado.
+- El encargado (cualquier miembro) registra los aportes, de cualquier monto, de un miembro o de otra persona; se anulan con motivo. La barra de avance suma los aportes vigentes.
+- Todos los miembros ven el avance de cada proyecto y lo que aportaron ellos; los aportes de otros solo los ven tesorería y el encargado.
+- Migración `20261206_finanzas_proyectos.sql`.

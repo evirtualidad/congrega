@@ -54,6 +54,19 @@ export interface FinConfig {
   membersSee: boolean;
   closedUntil: string | null;
 }
+export interface FinProject {
+  id: string;
+  name: string;
+  description: string;
+  goal: number;
+  deadline: string | null;
+  closed: boolean;
+  raised: number;
+  mine: number;
+  managerId: string | null;
+  managerName: string;
+  count: number;
+}
 export type AnnInput = { title: string; body: string; images: ImageRef[]; durationDays: number | null; groupId?: string | null; urgent?: boolean };
 export type GroupInput = { name: string; description: string; color: number };
 export type EventInput = { title: string; body: string; place: string; startsAt: number; endsAt: number | null; images: ImageRef[]; groupId?: string | null };
@@ -290,6 +303,7 @@ type AppCtx = {
   offlineSince: number | null;
   /** Finanzas: configuración (null = aún no se activa), quiénes son tesoreros y qué puede hacer esta persona. */
   finCfg: FinConfig | null;
+  finProjects: FinProject[];
   treasurerIds: string[];
   canFinance: boolean;
   showFinance: boolean;
@@ -450,6 +464,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [offlineSince, setOfflineSince] = useState<number | null>(null);
   const [finCfg, setFinCfg] = useState<FinConfig | null>(null);
   const [treasurerIds, setTreasurerIds] = useState<string[]>([]);
+  const [finProjects, setFinProjects] = useState<FinProject[]>([]);
 
   const meRef = useRef<User | null>(null);
   meRef.current = me;
@@ -460,6 +475,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     AsyncStorage.removeItem(CACHE_KEY).catch(() => {});
     setOfflineSince(null);
     setFinCfg(null);
+    setFinProjects([]);
     setTreasurerIds([]);
     setMustChange(false);
     setLoaded(false);
@@ -564,7 +580,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       if (user.status !== 'active') return;
       if (wasPending) showToast({ kind: 'push', title: 'Congrega', message: `${congregation?.name ?? 'Tu congregación'} aprobó tu acceso. Ya puedes entrar.` });
 
-      const [a, pv, pt, us, bl, rp, ev, wk, gr, gm, gc, ga, fc, ts_] = await Promise.all([
+      const [a, pv, pt, us, bl, rp, ev, wk, gr, gm, gc, ga, fc, ts_, fpv] = await Promise.all([
         loadAnns(),
         supabase.from('peticiones_publicas').select('*').eq('estado', 'publicado'),
         supabase.from('peticiones').select('*').order('creada_en', { ascending: false }).limit(200), // RLS: las propias y, si eres moderador, todas
@@ -579,8 +595,25 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         supabase.from('grupo_miembro_cargos').select('*'),
         supabase.from('fin_config').select('*').maybeSingle(),
         supabase.from('tesoreros').select('usuario_id'),
+        supabase.rpc('fin_proyectos_vista'),
       ]);
       if (!fc.error) setFinCfg(fc.data ? { currency: fc.data.moneda, membersSee: !!fc.data.miembros_ven_ofrendas, closedUntil: fc.data.cerrado_hasta ?? null } : null);
+      if (!fpv.error)
+        setFinProjects(
+          ((fpv.data as any[]) ?? []).map((r) => ({
+            id: r.id,
+            name: r.nombre,
+            description: r.descripcion ?? '',
+            goal: Number(r.meta),
+            deadline: r.fecha_limite ?? null,
+            closed: !!r.cerrado,
+            raised: Number(r.recaudado),
+            mine: Number(r.mi_aporte),
+            managerId: r.encargado_id ?? null,
+            managerName: r.encargado_nombre ?? '',
+            count: Number(r.aportes),
+          })),
+        );
       if (ts_.data) setTreasurerIds(ts_.data.map((r: any) => r.usuario_id));
       if (gr.data) setGroups(gr.data.map((r: any) => toGroup(r, gm.data ?? [], gc.data ?? [], ga.data ?? [])));
       if (ev.data) setEvents(ev.data.map(toEvent));
@@ -741,7 +774,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const isAdmin = me?.role === 'admin';
   const finOn = cong?.plan === 'premium' && !cong.trial;
   const canFinance = finOn && !!me && (isAdmin || treasurerIds.includes(me.id));
-  const showFinance = finOn && (canFinance || !!finCfg?.membersSee);
+  const showFinance = finOn && (canFinance || (!!finCfg && (finCfg.membersSee || finProjects.length > 0)));
   const cid = me?.congregationId ?? '';
   const limits = cong?.limits ?? FREE_LIMITS;
   const limited = cong?.plan !== 'premium';
@@ -823,6 +856,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     isAdmin,
     offlineSince,
     finCfg,
+    finProjects,
     treasurerIds,
     canFinance,
     showFinance,

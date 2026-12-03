@@ -1,91 +1,28 @@
-import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { Animated, Pressable, View } from "react-native";
-import {
-  Badge,
-  Button,
-  Field,
-  IconButton,
-  Segmented,
-  Toggle,
-} from "../ui/Controls";
-import { Card, Sheet, TAB_SPACE, useBarColor, useInsets } from "../ui/Chrome";
-import { DatePicker } from "../ui/DateTime";
-import { Icon } from "../ui/Icon";
-import { Reveal, useScrollFx } from "../ui/Motion";
-import { EmptyState, usePullRefresh } from "../ui/States";
-import { Hero, Txt } from "../ui/Txt";
-import { R, useTheme } from "../theme";
-import { useApp } from "../data/store";
-import { supabase } from "../lib/supabase";
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { Animated, Pressable, View } from 'react-native';
+import { Badge, Button, Field, IconButton, Segmented, Toggle } from '../ui/Controls';
+import { Card, Sheet, TAB_SPACE, useBarColor, useInsets } from '../ui/Chrome';
+import { DatePicker } from '../ui/DateTime';
+import { Icon } from '../ui/Icon';
+import { Reveal, useScrollFx } from '../ui/Motion';
+import { EmptyState, usePullRefresh } from '../ui/States';
+import { Hero, Txt } from '../ui/Txt';
+import { R, useTheme } from '../theme';
+import { useApp } from '../data/store';
+import { supabase } from '../lib/supabase';
+import { ProjectsPanel } from './FinanceProjects';
 
 /* ───────── utilidades ───────── */
-const CURRENCIES = ["HNL", "USD", "GTQ", "MXN", "CRC", "COP", "EUR"];
-const pad = (n: number) => String(n).padStart(2, "0");
-const ymd = (ts: number) => {
-  const d = new Date(ts);
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-};
-const fromYmd = (s: string) => {
-  const [y, m, d] = s.split("-").map(Number);
-  return new Date(y, m - 1, d).getTime();
-};
-const monthKey = (s: string) => s.slice(0, 7);
-const monthLabel = (key: string) => {
-  const [y, m] = key.split("-").map(Number);
-  const t = new Date(y, m - 1, 1).toLocaleDateString("es", {
-    month: "long",
-    year: "numeric",
-  });
-  return t.charAt(0).toUpperCase() + t.slice(1);
-};
-const shiftMonth = (key: string, d: number) => {
-  const [y, m] = key.split("-").map(Number);
-  const n = new Date(y, m - 1 + d, 1);
-  return `${n.getFullYear()}-${pad(n.getMonth() + 1)}`;
-};
-const dayLabel = (s: string) => {
-  const t = new Date(fromYmd(s)).toLocaleDateString("es", {
-    weekday: "short",
-    day: "numeric",
-    month: "short",
-  });
-  return t.charAt(0).toUpperCase() + t.slice(1);
-};
-const money = (n: number, cur: string) => {
-  try {
-    return new Intl.NumberFormat("es", {
-      style: "currency",
-      currency: cur,
-    }).format(n);
-  } catch {
-    return `${cur} ${n.toFixed(2)}`;
-  }
-};
-/** "3,000.50" o "3000,50" → 3000.5 */
-const parseAmount = (v: string) => {
-  let s = v.trim().replace(/\s/g, "");
-  if (/,\d{1,2}$/.test(s) && !s.includes(".")) s = s.replace(",", ".");
-  s = s.replace(/,/g, "");
-  const n = Number(s);
-  return Number.isFinite(n) ? Math.round(n * 100) / 100 : NaN;
-};
-const errText = (e: any) => {
-  const m = String(e?.message ?? "");
-  if (/network|fetch|timeout/i.test(m))
-    return "No pudimos conectar. Revisa tu internet e intenta de nuevo.";
-  if (/violates|function|syntax|relation|column/i.test(m) || !m)
-    return "Algo salió mal. Intenta de nuevo.";
-  return m;
-};
+import { CURRENCIES, pad, ymd, fromYmd, monthKey, monthLabel, shiftMonth, dayLabel, money, parseAmount, errText } from '../lib/finFormat';
 
 interface Cat {
   id: string;
-  tipo: "ingreso" | "gasto";
+  tipo: 'ingreso' | 'gasto';
   nombre: string;
 }
 interface Mov {
   id: string;
-  tipo: "ingreso" | "gasto" | "saldo_inicial";
+  tipo: 'ingreso' | 'gasto' | 'saldo_inicial';
   categoria_id: string | null;
   monto: number;
   fecha: string;
@@ -125,33 +62,15 @@ export function FinanceScreen({ onBack }: { onBack: () => void }) {
     >
       <Reveal index={0}>
         <Animated.View style={[{ gap: 12 }, fx.hero]}>
-          <View style={{ flexDirection: "row" }}>
-            <IconButton
-              icon="chevronLeft"
-              label="Volver a Perfil"
-              size={42}
-              onPress={onBack}
-            />
+          <View style={{ flexDirection: 'row' }}>
+            <IconButton icon="chevronLeft" label="Volver a Perfil" size={42} onPress={onBack} />
           </View>
           <Hero a="Finanzas" b="de la congregación" />
-          <Txt color="inkSoft">
-            Un cuaderno de control de ofrendas y gastos. Congrega no mueve
-            dinero: solo lleva las cuentas.
-          </Txt>
+          <Txt color="inkSoft">Un cuaderno de control de ofrendas y gastos. Congrega no mueve dinero: solo lleva las cuentas.</Txt>
         </Animated.View>
       </Reveal>
 
-      {!app.canFinance ? (
-        <MemberView />
-      ) : !cfg ? (
-        app.isAdmin ? (
-          <Setup />
-        ) : (
-          <Pending />
-        )
-      ) : (
-        <Manage />
-      )}
+      {!app.canFinance ? <MemberView /> : !cfg ? app.isAdmin ? <Setup /> : <Pending /> : <Manage />}
     </Animated.ScrollView>
   );
 }
@@ -171,29 +90,27 @@ function Pending() {
 function Setup() {
   const app = useApp();
   const { c } = useTheme();
-  const [cur, setCur] = useState("HNL");
-  const [other, setOther] = useState("");
-  const [balance, setBalance] = useState("");
+  const [cur, setCur] = useState('HNL');
+  const [other, setOther] = useState('');
+  const [balance, setBalance] = useState('');
   const [date, setDate] = useState(Date.now());
-  const [err, setErr] = useState("");
+  const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
   const code = (other.trim() || cur).toUpperCase();
 
   const save = async () => {
     const saldo = balance.trim() ? parseAmount(balance) : 0;
-    if (!/^[A-Z]{3}$/.test(code))
-      return setErr("Escribe la moneda con 3 letras, por ejemplo HNL o USD.");
-    if (!Number.isFinite(saldo) || saldo < 0)
-      return setErr("El saldo inicial no es válido.");
+    if (!/^[A-Z]{3}$/.test(code)) return setErr('Escribe la moneda con 3 letras, por ejemplo HNL o USD.');
+    if (!Number.isFinite(saldo) || saldo < 0) return setErr('El saldo inicial no es válido.');
     setBusy(true);
-    const { error } = await supabase.rpc("fin_configurar", {
+    const { error } = await supabase.rpc('fin_configurar', {
       p_moneda: code,
       p_saldo: saldo,
       p_fecha: ymd(date),
     });
     setBusy(false);
     if (error) return setErr(errText(error));
-    app.showToast({ kind: "success", message: "Finanzas activadas." });
+    app.showToast({ kind: 'success', message: 'Finanzas activadas.' });
     void app.refresh();
   };
 
@@ -203,7 +120,7 @@ function Setup() {
         <Txt v="h3">Configura tus finanzas</Txt>
         <View style={{ gap: 8 }}>
           <Txt v="smallS">Moneda</Txt>
-          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
             {CURRENCIES.map((k) => (
               <Pressable
                 key={k}
@@ -211,14 +128,13 @@ function Setup() {
                 accessibilityState={{ selected: !other.trim() && cur === k }}
                 onPress={() => {
                   setCur(k);
-                  setOther("");
+                  setOther('');
                 }}
                 style={{
                   paddingHorizontal: 14,
                   paddingVertical: 9,
                   borderRadius: R.pill,
-                  backgroundColor:
-                    !other.trim() && cur === k ? c.accent : c.surfaceAlt,
+                  backgroundColor: !other.trim() && cur === k ? c.accent : c.surfaceAlt,
                 }}
               >
                 <Txt
@@ -232,29 +148,15 @@ function Setup() {
               </Pressable>
             ))}
           </View>
-          <Field
-            value={other}
-            onChangeText={(t) =>
-              setOther(t.replace(/[^a-zA-Z]/g, "").slice(0, 3))
-            }
-            placeholder="Otra moneda (3 letras)"
-          />
+          <Field value={other} onChangeText={(t) => setOther(t.replace(/[^a-zA-Z]/g, '').slice(0, 3))} placeholder="Otra moneda (3 letras)" />
           <Txt v="tiny" color="inkSoft">
-            Después de registrar el primer movimiento la moneda ya no se puede
-            cambiar.
+            Después de registrar el primer movimiento la moneda ya no se puede cambiar.
           </Txt>
         </View>
         <View style={{ gap: 8 }}>
-          <Field
-            label="Saldo inicial (opcional)"
-            value={balance}
-            onChangeText={setBalance}
-            keyboardType="decimal-pad"
-            placeholder="Total de la ofrenda hasta ahora"
-          />
+          <Field label="Saldo inicial (opcional)" value={balance} onChangeText={setBalance} keyboardType="decimal-pad" placeholder="Total de la ofrenda hasta ahora" />
           <Txt v="tiny" color="inkSoft">
-            Lo que ya tiene la congregación al empezar a usar la app. Queda como
-            el primer movimiento y se puede anular si hubo un error.
+            Lo que ya tiene la congregación al empezar a usar la app. Queda como el primer movimiento y se puede anular si hubo un error.
           </Txt>
           {!!balance.trim() && (
             <View style={{ gap: 6 }}>
@@ -268,12 +170,7 @@ function Setup() {
             {err}
           </Txt>
         )}
-        <Button
-          label={busy ? "Guardando…" : "Activar finanzas"}
-          icon="check"
-          disabled={busy}
-          onPress={save}
-        />
+        <Button label={busy ? 'Guardando…' : 'Activar finanzas'} icon="check" disabled={busy} onPress={save} />
       </Card>
     </Reveal>
   );
@@ -282,14 +179,14 @@ function Setup() {
 /* ───────── miembro: ofrendas visibles ───────── */
 function MemberView() {
   const app = useApp();
-  const cur = app.finCfg?.currency ?? "";
+  const cur = app.finCfg?.currency ?? '';
   const [rows, setRows] = useState<Visible[] | null>(null);
   const [month, setMonth] = useState(monthKey(ymd(Date.now())));
 
   useEffect(() => {
     let live = true;
     void supabase
-      .rpc("fin_ofrendas_visibles", {
+      .rpc('fin_ofrendas_visibles', {
         p_desde: ymd(Date.now() - 400 * 86_400_000),
       })
       .then(({ data }) => live && setRows((data as Visible[]) ?? []));
@@ -298,11 +195,14 @@ function MemberView() {
     };
   }, []);
 
+  const projects = app.finProjects.length > 0 ? <ProjectsPanel canCreate={false} currency={cur} /> : null;
+  if (!app.finCfg?.membersSee) return <>{projects}</>;
   if (!rows) return <Txt color="inkSoft">Cargando…</Txt>;
   const list = rows.filter((r) => monthKey(r.fecha) === month);
   const total = list.reduce((s, r) => s + Number(r.monto), 0);
   return (
     <>
+      {projects}
       <MonthBar month={month} setMonth={setMonth} />
       <Card style={{ gap: 4, borderRadius: R.tile }}>
         <Txt v="tiny" color="inkSoft">
@@ -316,25 +216,20 @@ function MemberView() {
         </Txt>
       </Card>
       {list.length === 0 ? (
-        <EmptyState
-          icon="wallet"
-          tint={1}
-          title="Sin registros este mes"
-          text="Cuando el tesorero registre las ofrendas, las verás aquí."
-        />
+        <EmptyState icon="wallet" tint={1} title="Sin registros este mes" text="Cuando el tesorero registre las ofrendas, las verás aquí." />
       ) : (
         <View style={{ gap: 10 }}>
           {list.map((r) => (
             <Card key={r.id} style={{ gap: 4 }}>
               <View
                 style={{
-                  flexDirection: "row",
-                  justifyContent: "space-between",
+                  flexDirection: 'row',
+                  justifyContent: 'space-between',
                   gap: 12,
                 }}
               >
                 <Txt v="smallS" style={{ flex: 1 }}>
-                  {r.descripcion || r.categoria || "Ofrenda"}
+                  {r.descripcion || r.categoria || 'Ofrenda'}
                 </Txt>
                 <Txt v="smallS" color="success">
                   {money(Number(r.monto), cur)}
@@ -342,7 +237,7 @@ function MemberView() {
               </View>
               <Txt v="tiny" color="inkSoft">
                 {dayLabel(r.fecha)}
-                {r.categoria ? ` · ${r.categoria}` : ""}
+                {r.categoria ? ` · ${r.categoria}` : ''}
               </Txt>
             </Card>
           ))}
@@ -352,35 +247,19 @@ function MemberView() {
   );
 }
 
-function MonthBar({
-  month,
-  setMonth,
-}: {
-  month: string;
-  setMonth: (m: string) => void;
-}) {
+function MonthBar({ month, setMonth }: { month: string; setMonth: (m: string) => void }) {
   const now = monthKey(ymd(Date.now()));
   return (
     <View
       style={{
-        flexDirection: "row",
-        alignItems: "center",
-        justifyContent: "space-between",
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'space-between',
       }}
     >
-      <IconButton
-        icon="chevronLeft"
-        label="Mes anterior"
-        size={40}
-        onPress={() => setMonth(shiftMonth(month, -1))}
-      />
+      <IconButton icon="chevronLeft" label="Mes anterior" size={40} onPress={() => setMonth(shiftMonth(month, -1))} />
       <Txt v="h3">{monthLabel(month)}</Txt>
-      <IconButton
-        icon="chevronRight"
-        label="Mes siguiente"
-        size={40}
-        onPress={() => month < now && setMonth(shiftMonth(month, 1))}
-      />
+      <IconButton icon="chevronRight" label="Mes siguiente" size={40} onPress={() => month < now && setMonth(shiftMonth(month, 1))} />
     </View>
   );
 }
@@ -395,32 +274,23 @@ function Manage() {
   const [cats, setCats] = useState<Cat[]>([]);
   const [movs, setMovs] = useState<Mov[] | null>(null);
   const [month, setMonth] = useState(monthKey(ymd(Date.now())));
-  const [form, setForm] = useState<null | "ingreso" | "gasto">(null);
+  const [form, setForm] = useState<null | 'ingreso' | 'gasto'>(null);
   const [voiding, setVoiding] = useState<Mov | null>(null);
   const [closing, setClosing] = useState(false);
-  const [tab, setTab] = useState<"summary" | "settings">("summary");
+  const [tab, setTab] = useState<'summary' | 'projects' | 'settings'>('summary');
 
   const load = useCallback(async () => {
     const [k, m] = await Promise.all([
+      supabase.from('fin_categorias').select('id, tipo, nombre').eq('activa', true).order('nombre'),
       supabase
-        .from("fin_categorias")
-        .select("id, tipo, nombre")
-        .eq("activa", true)
-        .order("nombre"),
-      supabase
-        .from("fin_movimientos")
-        .select(
-          "id, tipo, categoria_id, monto, fecha, descripcion, anulado_en, anulado_motivo",
-        )
-        .order("fecha", { ascending: false })
-        .order("creado_en", { ascending: false })
+        .from('fin_movimientos')
+        .select('id, tipo, categoria_id, monto, fecha, descripcion, anulado_en, anulado_motivo')
+        .order('fecha', { ascending: false })
+        .order('creado_en', { ascending: false })
         .limit(1000),
     ]);
     if (k.data) setCats(k.data as Cat[]);
-    if (m.data)
-      setMovs(
-        m.data.map((r: any) => ({ ...r, monto: Number(r.monto) })) as Mov[],
-      );
+    if (m.data) setMovs(m.data.map((r: any) => ({ ...r, monto: Number(r.monto) })) as Mov[]);
   }, []);
   useEffect(() => {
     void load();
@@ -429,22 +299,12 @@ function Manage() {
     await Promise.all([load(), app.refresh()]);
   };
 
-  const catName = useMemo(
-    () => Object.fromEntries(cats.map((k) => [k.id, k.nombre])),
-    [cats],
-  );
+  const catName = useMemo(() => Object.fromEntries(cats.map((k) => [k.id, k.nombre])), [cats]);
   const live = (movs ?? []).filter((m) => !m.anulado_en);
-  const balance = live.reduce(
-    (s, m) => s + (m.tipo === "gasto" ? -m.monto : m.monto),
-    0,
-  );
+  const balance = live.reduce((s, m) => s + (m.tipo === 'gasto' ? -m.monto : m.monto), 0);
   const inMonth = (movs ?? []).filter((m) => monthKey(m.fecha) === month);
-  const ing = inMonth
-    .filter((m) => !m.anulado_en && m.tipo === "ingreso")
-    .reduce((s, m) => s + m.monto, 0);
-  const gas = inMonth
-    .filter((m) => !m.anulado_en && m.tipo === "gasto")
-    .reduce((s, m) => s + m.monto, 0);
+  const ing = inMonth.filter((m) => !m.anulado_en && m.tipo === 'ingreso').reduce((s, m) => s + m.monto, 0);
+  const gas = inMonth.filter((m) => !m.anulado_en && m.tipo === 'gasto').reduce((s, m) => s + m.monto, 0);
   const closed = (d: string) => !!cfg.closedUntil && d <= cfg.closedUntil;
 
   return (
@@ -454,13 +314,14 @@ function Manage() {
           value={tab}
           onChange={setTab}
           options={[
-            { key: "summary", label: "Resumen" },
-            { key: "settings", label: "Ajustes" },
+            { key: 'summary', label: 'Resumen' },
+            { key: 'projects', label: 'Proyectos' },
+            { key: 'settings', label: 'Ajustes' },
           ]}
         />
       </Reveal>
 
-      {tab === "summary" && (
+      {tab === 'summary' && (
         <>
           <Reveal index={1}>
             <View
@@ -469,11 +330,11 @@ function Manage() {
                 backgroundColor: barColor,
                 padding: 20,
                 gap: 14,
-                overflow: "hidden",
+                overflow: 'hidden',
               }}
             >
               <View>
-                <Txt v="tiny" style={{ color: "rgba(255,255,255,0.65)" }}>
+                <Txt v="tiny" style={{ color: 'rgba(255,255,255,0.65)' }}>
                   Saldo de la congregación
                 </Txt>
                 <Txt
@@ -481,26 +342,26 @@ function Manage() {
                   style={{
                     fontSize: 34,
                     lineHeight: 40,
-                    color: balance < 0 ? "#FFB4C0" : "#FFFFFF",
+                    color: balance < 0 ? '#FFB4C0' : '#FFFFFF',
                   }}
                 >
-                  {movs ? money(balance, cur) : "—"}
+                  {movs ? money(balance, cur) : '—'}
                 </Txt>
               </View>
-              <View style={{ flexDirection: "row", gap: 12 }}>
+              <View style={{ flexDirection: 'row', gap: 12 }}>
                 <View style={{ flex: 1 }}>
-                  <Txt v="tiny" style={{ color: "rgba(255,255,255,0.65)" }}>
-                    Ingresos de {monthLabel(month).split(" ")[0].toLowerCase()}
+                  <Txt v="tiny" style={{ color: 'rgba(255,255,255,0.65)' }}>
+                    Ingresos de {monthLabel(month).split(' ')[0].toLowerCase()}
                   </Txt>
-                  <Txt v="smallS" style={{ color: "#9AE6B4" }}>
+                  <Txt v="smallS" style={{ color: '#9AE6B4' }}>
                     {money(ing, cur)}
                   </Txt>
                 </View>
                 <View style={{ flex: 1 }}>
-                  <Txt v="tiny" style={{ color: "rgba(255,255,255,0.65)" }}>
-                    Gastos de {monthLabel(month).split(" ")[0].toLowerCase()}
+                  <Txt v="tiny" style={{ color: 'rgba(255,255,255,0.65)' }}>
+                    Gastos de {monthLabel(month).split(' ')[0].toLowerCase()}
                   </Txt>
-                  <Txt v="smallS" style={{ color: "#FFB4C0" }}>
+                  <Txt v="smallS" style={{ color: '#FFB4C0' }}>
                     {money(gas, cur)}
                   </Txt>
                 </View>
@@ -509,42 +370,19 @@ function Manage() {
           </Reveal>
 
           <Reveal index={2}>
-            <View style={{ flexDirection: "row", gap: 10 }}>
-              <Button
-                label="Ingreso"
-                icon="plus"
-                variant="success"
-                style={{ flex: 1 }}
-                onPress={() => setForm("ingreso")}
-              />
-              <Button
-                label="Gasto"
-                icon="plus"
-                variant="soft"
-                style={{ flex: 1 }}
-                onPress={() => setForm("gasto")}
-              />
+            <View style={{ flexDirection: 'row', gap: 10 }}>
+              <Button label="Ingreso" icon="plus" variant="success" style={{ flex: 1 }} onPress={() => setForm('ingreso')} />
+              <Button label="Gasto" icon="plus" variant="soft" style={{ flex: 1 }} onPress={() => setForm('gasto')} />
             </View>
           </Reveal>
 
           <MonthBar month={month} setMonth={setMonth} />
 
-          {movs && inMonth.length === 0 && (
-            <EmptyState
-              icon="wallet"
-              tint={1}
-              title="Sin movimientos este mes"
-              text="Registra la ofrenda de la reunión con el botón Ingreso."
-            />
-          )}
+          {movs && inMonth.length === 0 && <EmptyState icon="wallet" tint={1} title="Sin movimientos este mes" text="Registra la ofrenda de la reunión con el botón Ingreso." />}
           <View style={{ gap: 10 }}>
             {inMonth.map((m) => {
-              const out = m.tipo === "gasto";
-              const name =
-                m.tipo === "saldo_inicial"
-                  ? "Saldo inicial"
-                  : (catName[m.categoria_id ?? ""] ??
-                    (out ? "Gasto" : "Ingreso"));
+              const out = m.tipo === 'gasto';
+              const name = m.tipo === 'saldo_inicial' ? 'Saldo inicial' : (catName[m.categoria_id ?? ''] ?? (out ? 'Gasto' : 'Ingreso'));
               return (
                 <Pressable
                   key={m.id}
@@ -556,45 +394,33 @@ function Manage() {
                   <Card style={{ gap: 4, opacity: m.anulado_en ? 0.6 : 1 }}>
                     <View
                       style={{
-                        flexDirection: "row",
-                        justifyContent: "space-between",
+                        flexDirection: 'row',
+                        justifyContent: 'space-between',
                         gap: 12,
                       }}
                     >
                       <Txt v="smallS" style={{ flex: 1 }}>
                         {name}
-                        {m.descripcion && m.tipo !== "saldo_inicial"
-                          ? ` · ${m.descripcion}`
-                          : ""}
+                        {m.descripcion && m.tipo !== 'saldo_inicial' ? ` · ${m.descripcion}` : ''}
                       </Txt>
-                      <Txt
-                        v="smallS"
-                        color={out ? "danger" : "success"}
-                        style={
-                          m.anulado_en
-                            ? { textDecorationLine: "line-through" }
-                            : undefined
-                        }
-                      >
-                        {out ? "−" : "+"}
+                      <Txt v="smallS" color={out ? 'danger' : 'success'} style={m.anulado_en ? { textDecorationLine: 'line-through' } : undefined}>
+                        {out ? '−' : '+'}
                         {money(m.monto, cur)}
                       </Txt>
                     </View>
                     <View
                       style={{
-                        flexDirection: "row",
-                        alignItems: "center",
+                        flexDirection: 'row',
+                        alignItems: 'center',
                         gap: 8,
-                        flexWrap: "wrap",
+                        flexWrap: 'wrap',
                       }}
                     >
                       <Txt v="tiny" color="inkSoft">
                         {dayLabel(m.fecha)}
                       </Txt>
                       {m.anulado_en && <Badge label="Anulado" tone="danger" />}
-                      {closed(m.fecha) && !m.anulado_en && (
-                        <Badge label="Cerrado" tone="neutral" icon="lock" />
-                      )}
+                      {closed(m.fecha) && !m.anulado_en && <Badge label="Cerrado" tone="neutral" icon="lock" />}
                     </View>
                     {!!m.anulado_motivo && (
                       <Txt v="tiny" color="inkSoft">
@@ -609,7 +435,9 @@ function Manage() {
         </>
       )}
 
-      {tab === "settings" && (
+      {tab === 'projects' && <ProjectsPanel canCreate currency={cur} />}
+
+      {tab === 'settings' && (
         <>
           <Reveal index={1}>
             <Card style={{ gap: 12, borderRadius: R.tile }}>
@@ -617,15 +445,9 @@ function Manage() {
               <Txt color="inkSoft">
                 {cfg.closedUntil
                   ? `Cerrado hasta el ${dayLabel(cfg.closedUntil)}. Lo anterior ya no se puede cambiar.`
-                  : "Al cerrar un periodo, lo registrado hasta esa fecha ya no se puede cambiar ni anular."}
+                  : 'Al cerrar un periodo, lo registrado hasta esa fecha ya no se puede cambiar ni anular.'}
               </Txt>
-              <Button
-                label="Cerrar periodo"
-                icon="lock"
-                variant="soft"
-                small
-                onPress={() => setClosing(true)}
-              />
+              <Button label="Cerrar periodo" icon="lock" variant="soft" small onPress={() => setClosing(true)} />
             </Card>
           </Reveal>
 
@@ -633,26 +455,9 @@ function Manage() {
         </>
       )}
 
-      <MovementSheet
-        kind={form}
-        cats={cats}
-        cur={cur}
-        closedUntil={cfg.closedUntil}
-        onClose={() => setForm(null)}
-        onDone={reload}
-      />
-      <VoidSheet
-        mov={voiding}
-        cur={cur}
-        onClose={() => setVoiding(null)}
-        onDone={reload}
-      />
-      <CloseSheet
-        open={closing}
-        closedUntil={cfg.closedUntil}
-        onClose={() => setClosing(false)}
-        onDone={reload}
-      />
+      <MovementSheet kind={form} cats={cats} cur={cur} closedUntil={cfg.closedUntil} onClose={() => setForm(null)} onDone={reload} />
+      <VoidSheet mov={voiding} cur={cur} onClose={() => setVoiding(null)} onDone={reload} />
+      <CloseSheet open={closing} closedUntil={cfg.closedUntil} onClose={() => setClosing(false)} onDone={reload} />
     </>
   );
 }
@@ -666,7 +471,7 @@ function MovementSheet({
   onClose,
   onDone,
 }: {
-  kind: null | "ingreso" | "gasto";
+  kind: null | 'ingreso' | 'gasto';
   cats: Cat[];
   cur: string;
   closedUntil: string | null;
@@ -675,32 +480,30 @@ function MovementSheet({
 }) {
   const { c } = useTheme();
   const options = cats.filter((k) => k.tipo === kind);
-  const [cat, setCat] = useState("");
-  const [amount, setAmount] = useState("");
-  const [note, setNote] = useState("");
+  const [cat, setCat] = useState('');
+  const [amount, setAmount] = useState('');
+  const [note, setNote] = useState('');
   const [date, setDate] = useState(Date.now());
-  const [err, setErr] = useState("");
+  const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
     if (kind) {
-      setCat(options[0]?.id ?? "");
-      setAmount("");
-      setNote("");
+      setCat(options[0]?.id ?? '');
+      setAmount('');
+      setNote('');
       setDate(Date.now());
-      setErr("");
+      setErr('');
     }
   }, [kind]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const save = async () => {
     const n = parseAmount(amount);
-    if (!cat) return setErr("Elige una categoría.");
-    if (!Number.isFinite(n) || n <= 0)
-      return setErr("Escribe un monto mayor que cero.");
-    if (closedUntil && ymd(date) <= closedUntil)
-      return setErr("Ese periodo ya está cerrado. Elige una fecha posterior.");
+    if (!cat) return setErr('Elige una categoría.');
+    if (!Number.isFinite(n) || n <= 0) return setErr('Escribe un monto mayor que cero.');
+    if (closedUntil && ymd(date) <= closedUntil) return setErr('Ese periodo ya está cerrado. Elige una fecha posterior.');
     setBusy(true);
-    const { error } = await supabase.rpc("fin_registrar", {
+    const { error } = await supabase.rpc('fin_registrar', {
       p_tipo: kind,
       p_categoria: cat,
       p_monto: n,
@@ -717,26 +520,13 @@ function MovementSheet({
     <Sheet
       visible={!!kind}
       onClose={onClose}
-      title={kind === "gasto" ? "Registrar gasto" : "Registrar ingreso"}
-      footer={
-        <Button
-          label={busy ? "Guardando…" : "Guardar"}
-          icon="check"
-          disabled={busy}
-          onPress={save}
-        />
-      }
+      title={kind === 'gasto' ? 'Registrar gasto' : 'Registrar ingreso'}
+      footer={<Button label={busy ? 'Guardando…' : 'Guardar'} icon="check" disabled={busy} onPress={save} />}
     >
-      <Field
-        label={`Monto (${cur})`}
-        value={amount}
-        onChangeText={setAmount}
-        keyboardType="decimal-pad"
-        placeholder="0.00"
-      />
+      <Field label={`Monto (${cur})`} value={amount} onChangeText={setAmount} keyboardType="decimal-pad" placeholder="0.00" />
       <View style={{ gap: 8 }}>
         <Txt v="smallS">Categoría</Txt>
-        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
           {options.map((k) => (
             <Pressable
               key={k.id}
@@ -750,10 +540,7 @@ function MovementSheet({
                 backgroundColor: cat === k.id ? c.accent : c.surfaceAlt,
               }}
             >
-              <Txt
-                v="smallS"
-                style={{ color: cat === k.id ? c.accentInk : c.ink }}
-              >
+              <Txt v="smallS" style={{ color: cat === k.id ? c.accentInk : c.ink }}>
                 {k.nombre}
               </Txt>
             </Pressable>
@@ -764,11 +551,7 @@ function MovementSheet({
         label="Detalle (opcional)"
         value={note}
         onChangeText={setNote}
-        placeholder={
-          kind === "gasto"
-            ? "Ej. Recibo de luz"
-            : "Ej. Reunión del domingo en la mañana"
-        }
+        placeholder={kind === 'gasto' ? 'Ej. Recibo de luz' : 'Ej. Reunión del domingo en la mañana'}
         maxLength={200}
       />
       <View style={{ gap: 6 }}>
@@ -785,29 +568,19 @@ function MovementSheet({
 }
 
 /* ───────── anular ───────── */
-function VoidSheet({
-  mov,
-  cur,
-  onClose,
-  onDone,
-}: {
-  mov: Mov | null;
-  cur: string;
-  onClose: () => void;
-  onDone: () => Promise<void>;
-}) {
-  const [reason, setReason] = useState("");
-  const [err, setErr] = useState("");
+function VoidSheet({ mov, cur, onClose, onDone }: { mov: Mov | null; cur: string; onClose: () => void; onDone: () => Promise<void> }) {
+  const [reason, setReason] = useState('');
+  const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
   useEffect(() => {
-    setReason("");
-    setErr("");
+    setReason('');
+    setErr('');
   }, [mov?.id]);
   const go = async () => {
     if (!mov) return;
-    if (!reason.trim()) return setErr("Escribe el motivo.");
+    if (!reason.trim()) return setErr('Escribe el motivo.');
     setBusy(true);
-    const { error } = await supabase.rpc("fin_anular", {
+    const { error } = await supabase.rpc('fin_anular', {
       p_id: mov.id,
       p_motivo: reason,
     });
@@ -817,31 +590,13 @@ function VoidSheet({
     await onDone();
   };
   return (
-    <Sheet
-      visible={!!mov}
-      onClose={onClose}
-      title="Anular movimiento"
-      footer={
-        <Button
-          label={busy ? "Anulando…" : "Anular"}
-          variant="danger"
-          disabled={busy}
-          onPress={go}
-        />
-      }
-    >
+    <Sheet visible={!!mov} onClose={onClose} title="Anular movimiento" footer={<Button label={busy ? 'Anulando…' : 'Anular'} variant="danger" disabled={busy} onPress={go} />}>
       {mov && (
         <Txt color="inkSoft">
-          {`${mov.tipo === "gasto" ? "Gasto" : mov.tipo === "saldo_inicial" ? "Saldo inicial" : "Ingreso"} de ${money(mov.monto, cur)} del ${dayLabel(mov.fecha)}. No se borra: queda tachado con su motivo y deja de contar en el saldo.`}
+          {`${mov.tipo === 'gasto' ? 'Gasto' : mov.tipo === 'saldo_inicial' ? 'Saldo inicial' : 'Ingreso'} de ${money(mov.monto, cur)} del ${dayLabel(mov.fecha)}. No se borra: queda tachado con su motivo y deja de contar en el saldo.`}
         </Txt>
       )}
-      <Field
-        label="Motivo"
-        value={reason}
-        onChangeText={setReason}
-        placeholder="Ej. Error de digitación"
-        maxLength={200}
-      />
+      <Field label="Motivo" value={reason} onChangeText={setReason} placeholder="Ej. Error de digitación" maxLength={200} />
       {!!err && (
         <Txt v="small" color="danger">
           {err}
@@ -852,29 +607,19 @@ function VoidSheet({
 }
 
 /* ───────── cerrar periodo ───────── */
-function CloseSheet({
-  open,
-  closedUntil,
-  onClose,
-  onDone,
-}: {
-  open: boolean;
-  closedUntil: string | null;
-  onClose: () => void;
-  onDone: () => Promise<void>;
-}) {
+function CloseSheet({ open, closedUntil, onClose, onDone }: { open: boolean; closedUntil: string | null; onClose: () => void; onDone: () => Promise<void> }) {
   const [date, setDate] = useState(Date.now());
-  const [err, setErr] = useState("");
+  const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
   useEffect(() => {
     if (open) {
       setDate(Date.now());
-      setErr("");
+      setErr('');
     }
   }, [open]);
   const go = async () => {
     setBusy(true);
-    const { error } = await supabase.rpc("fin_cerrar_periodo", {
+    const { error } = await supabase.rpc('fin_cerrar_periodo', {
       p_hasta: ymd(date),
     });
     setBusy(false);
@@ -883,28 +628,9 @@ function CloseSheet({
     await onDone();
   };
   return (
-    <Sheet
-      visible={open}
-      onClose={onClose}
-      title="Cerrar periodo"
-      footer={
-        <Button
-          label={busy ? "Cerrando…" : "Cerrar periodo"}
-          icon="lock"
-          disabled={busy}
-          onPress={go}
-        />
-      }
-    >
-      <Txt color="inkSoft">
-        Elige hasta qué día se cierra. Lo registrado hasta esa fecha ya no se
-        podrá agregar, cambiar ni anular. Esto no se puede deshacer.
-      </Txt>
-      <DatePicker
-        value={date}
-        onChange={setDate}
-        minDate={closedUntil ? fromYmd(closedUntil) + 86_400_000 : undefined}
-      />
+    <Sheet visible={open} onClose={onClose} title="Cerrar periodo" footer={<Button label={busy ? 'Cerrando…' : 'Cerrar periodo'} icon="lock" disabled={busy} onPress={go} />}>
+      <Txt color="inkSoft">Elige hasta qué día se cierra. Lo registrado hasta esa fecha ya no se podrá agregar, cambiar ni anular. Esto no se puede deshacer.</Txt>
+      <DatePicker value={date} onChange={setDate} minDate={closedUntil ? fromYmd(closedUntil) + 86_400_000 : undefined} />
       {!!err && (
         <Txt v="small" color="danger">
           {err}
@@ -915,36 +641,27 @@ function CloseSheet({
 }
 
 /* ───────── ajustes (solo administrador) ───────── */
-function AdminSettings({
-  cats,
-  reload,
-}: {
-  cats: Cat[];
-  reload: () => Promise<void>;
-}) {
+function AdminSettings({ cats, reload }: { cats: Cat[]; reload: () => Promise<void> }) {
   const app = useApp();
   const cfg = app.finCfg!;
-  const [name, setName] = useState("");
-  const [type, setType] = useState<"ingreso" | "gasto">("ingreso");
-  const [err, setErr] = useState("");
-  const people = app.members.filter((m) => m.status === "active");
+  const [name, setName] = useState('');
+  const [type, setType] = useState<'ingreso' | 'gasto'>('ingreso');
+  const [err, setErr] = useState('');
+  const people = app.members.filter((m) => m.status === 'active');
 
   const run = async (op: PromiseLike<{ error: any }>) => {
     const { error } = await op;
     if (error) {
-      app.showToast({ kind: "error", message: errText(error) });
+      app.showToast({ kind: 'error', message: errText(error) });
       return false;
     }
     await reload();
     return true;
   };
   const addCat = async () => {
-    if (!name.trim()) return setErr("Escribe el nombre de la categoría.");
-    setErr("");
-    if (
-      await run(supabase.rpc("fin_categoria", { p_tipo: type, p_nombre: name }))
-    )
-      setName("");
+    if (!name.trim()) return setErr('Escribe el nombre de la categoría.');
+    setErr('');
+    if (await run(supabase.rpc('fin_categoria', { p_tipo: type, p_nombre: name }))) setName('');
   };
 
   return (
@@ -954,22 +671,14 @@ function AdminSettings({
           <Card style={{ gap: 12, borderRadius: R.tile }}>
             <Txt v="h3">Quién ve las ofrendas</Txt>
             <View style={{ gap: 6 }}>
-              <View
-                style={{ flexDirection: "row", alignItems: "center", gap: 12 }}
-              >
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
                 <View style={{ flex: 1 }}>
                   <Txt v="smallS">Los miembros ven las ofrendas</Txt>
                   <Txt v="tiny" color="inkSoft">
                     Solo los totales por reunión; nunca quién dio ni los gastos.
                   </Txt>
                 </View>
-                <Toggle
-                  value={cfg.membersSee}
-                  label="Los miembros ven las ofrendas"
-                  onChange={(v) =>
-                    void run(supabase.rpc("fin_ajustes", { p_miembros_ven: v }))
-                  }
-                />
+                <Toggle value={cfg.membersSee} label="Los miembros ven las ofrendas" onChange={(v) => void run(supabase.rpc('fin_ajustes', { p_miembros_ven: v }))} />
               </View>
             </View>
           </Card>
@@ -982,8 +691,7 @@ function AdminSettings({
             <Txt v="h3">Tesoreros</Txt>
             <View style={{ gap: 8 }}>
               <Txt v="tiny" color="inkSoft">
-                Pueden registrar y anular ingresos y gastos. El administrador
-                siempre puede.
+                Pueden registrar y anular ingresos y gastos. El administrador siempre puede.
               </Txt>
               {people
                 .filter((p) => p.id !== app.me?.id)
@@ -991,8 +699,8 @@ function AdminSettings({
                   <View
                     key={p.id}
                     style={{
-                      flexDirection: "row",
-                      alignItems: "center",
+                      flexDirection: 'row',
+                      alignItems: 'center',
                       gap: 12,
                     }}
                   >
@@ -1002,7 +710,7 @@ function AdminSettings({
                       label={`${p.name} es tesorero`}
                       onChange={(v) =>
                         void run(
-                          supabase.rpc("fin_asignar_tesorero", {
+                          supabase.rpc('fin_asignar_tesorero', {
                             p_usuario: p.id,
                             p_valor: v,
                           }),
@@ -1021,34 +729,23 @@ function AdminSettings({
           <Txt v="h3">Categorías</Txt>
           <View style={{ gap: 8 }}>
             <Txt v="tiny" color="inkSoft">
-              {cats.map((k) => k.nombre).join(" · ")}
+              {cats.map((k) => k.nombre).join(' · ')}
             </Txt>
             <Segmented
               value={type}
               onChange={setType}
               options={[
-                { key: "ingreso", label: "De ingreso" },
-                { key: "gasto", label: "De gasto" },
+                { key: 'ingreso', label: 'De ingreso' },
+                { key: 'gasto', label: 'De gasto' },
               ]}
             />
-            <Field
-              value={name}
-              onChangeText={setName}
-              placeholder="Nueva categoría"
-              maxLength={40}
-            />
+            <Field value={name} onChangeText={setName} placeholder="Nueva categoría" maxLength={40} />
             {!!err && (
               <Txt v="small" color="danger">
                 {err}
               </Txt>
             )}
-            <Button
-              label="Agregar categoría"
-              icon="plus"
-              variant="soft"
-              small
-              onPress={addCat}
-            />
+            <Button label="Agregar categoría" icon="plus" variant="soft" small onPress={addCat} />
           </View>
         </Card>
       </Reveal>
