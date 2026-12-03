@@ -1,5 +1,6 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { AppState } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { BUCKET, publicUrl, supabase } from '../lib/supabase';
 import { clearPush, listenPush, registerForPush } from '../lib/push';
 import {
@@ -48,7 +49,25 @@ export type DialogData = {
 export type MenuItem = { label: string; icon: string; danger?: boolean; onPress: () => void };
 export type MenuData = { title?: string; items: MenuItem[] };
 export type ViewerData = { images: ImageRef[]; index: number };
-export type AnnInput = { title: string; body: string; images: ImageRef[]; durationDays: number | null; groupId?: string | null };
+export interface FinConfig {
+  currency: string;
+  membersSee: boolean;
+  closedUntil: string | null;
+}
+export interface FinProject {
+  id: string;
+  name: string;
+  description: string;
+  goal: number;
+  deadline: string | null;
+  closed: boolean;
+  raised: number;
+  mine: number;
+  managerId: string | null;
+  managerName: string;
+  count: number;
+}
+export type AnnInput = { title: string; body: string; images: ImageRef[]; durationDays: number | null; groupId?: string | null; urgent?: boolean };
 export type GroupInput = { name: string; description: string; color: number };
 export type EventInput = { title: string; body: string; place: string; startsAt: number; endsAt: number | null; images: ImageRef[]; groupId?: string | null };
 export type WeeklyInput = { title: string; body: string; place: string; weekday: number; startMin: number; endMin: number | null; groupId?: string | null };
@@ -100,6 +119,7 @@ const toAnn = (r: any, s?: any): Announcement => ({
   iLiked: !!s?.yo_like,
   iRead: !!s?.yo_leido,
   pinnedAt: ts(r.fijado_en),
+  urgent: !!r.urgente,
   groupId: r.grupo_id ?? null,
 });
 /** Últimos comunicados (+ los fijados antiguos) con sus conteos; evita traer la lista de quién leyó o dio me gusta. */
@@ -133,6 +153,8 @@ const toPrayer = (r: any, extra?: { count: number; iPray: boolean }): Prayer => 
   prayingCount: extra?.count ?? 0,
   iPray: extra?.iPray ?? false,
   pinnedAt: ts(r.fijado_en),
+  answeredAt: ts(r.respondida_en),
+  testimony: r.testimonio ?? '',
 });
 
 const toEvent = (r: any): CalEvent => ({
@@ -185,6 +207,31 @@ const toReport = (r: any): Report => ({
 });
 
 /** Convierte cualquier error en un mensaje corto y útil para la persona. */
+/** Copia local de lo último que se vio, para poder leer la app sin internet (solo lectura). */
+const CACHE_KEY = 'congrega.cache.v1';
+interface Snapshot {
+  uid: string;
+  savedAt: number;
+  me: User;
+  cong: Congregation | null;
+  users: User[];
+  anns: Announcement[];
+  prayers: Prayer[];
+  events: CalEvent[];
+  weekly: WeeklyEvent[];
+  groups: Group[];
+  blocked: string[];
+  usage: typeof EMPTY_USAGE;
+}
+async function readSnapshot(): Promise<Snapshot | null> {
+  try {
+    const raw = await AsyncStorage.getItem(CACHE_KEY);
+    return raw ? (JSON.parse(raw) as Snapshot) : null;
+  } catch {
+    return null;
+  }
+}
+
 function msg(e: unknown): string {
   const m = String((e as any)?.message ?? e ?? '');
   if (/Límite del plan gratis[^\n]*/.test(m)) return (m.match(/Límite del plan gratis[^\n"]*/) as RegExpMatchArray)[0].replace('Límite del plan gratis:', 'Llegaste al límite del plan gratis:') + '.';
@@ -234,6 +281,9 @@ async function uploadLocal(congId: string, annId: string, images: ImageRef[]): P
 const removeFiles = (paths: string[]) => (paths.length ? supabase.storage.from(BUCKET).remove(paths).catch(() => {}) : Promise.resolve());
 
 /** Los fijados van primero (el último en fijarse arriba); el resto conserva su orden. */
+/** Un comunicado urgente se mantiene arriba durante 24 h desde que se publica. */
+const isHot = (a: { urgent: boolean; publishedAt: number | null; createdAt: number }, now: number) => a.urgent && now - (a.publishedAt ?? a.createdAt) < 86_400_000;
+const urgentFirst = (a: Announcement, b: Announcement, now: number) => (isHot(b, now) ? 1 : 0) - (isHot(a, now) ? 1 : 0);
 const pinFirst = (a: { pinnedAt: number | null }, b: { pinnedAt: number | null }) =>
   (b.pinnedAt != null ? 1 : 0) - (a.pinnedAt != null ? 1 : 0) || (b.pinnedAt ?? 0) - (a.pinnedAt ?? 0);
 
@@ -249,6 +299,14 @@ type AppCtx = {
   joining: Congregation | null;
   isMod: boolean;
   isAdmin: boolean;
+  /** Sin conexión: momento (ms) de la última vez que se sincronizó lo que se ve; null = en línea. Solo lectura. */
+  offlineSince: number | null;
+  /** Finanzas: configuración (null = aún no se activa), quiénes son tesoreros y qué puede hacer esta persona. */
+  finCfg: FinConfig | null;
+  finProjects: FinProject[];
+  treasurerIds: string[];
+  canFinance: boolean;
+  showFinance: boolean;
   checkCode: (code: string) => Promise<Result>;
   leaveCode: () => void;
   login: (phone: string, password: string) => Promise<Result>;
@@ -315,6 +373,9 @@ type AppCtx = {
   moderatePrayer: (id: string, approve: boolean) => void;
   deletePrayer: (id: string) => void;
   togglePraying: (id: string) => void;
+  /** Marca una petición publicada como respondida (o la devuelve a "en oración"). El testimonio solo lo escribe su autor. */
+  answerPrayer: (id: string, answered: boolean, testimony?: string) => Promise<Result>;
+  canAnswerPrayer: (p: Prayer) => boolean;
   /** Solo el administrador: fija o quita el fijado de un comunicado publicado o una petición aprobada. */
   togglePin: (kind: 'announcement' | 'prayer', id: string) => void;
   // eventos
@@ -400,6 +461,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [menu, setMenu] = useState<MenuData | null>(null);
   const [viewer, setViewer] = useState<ViewerData | null>(null);
   const [now, setNow] = useState(Date.now());
+  const [offlineSince, setOfflineSince] = useState<number | null>(null);
+  const [finCfg, setFinCfg] = useState<FinConfig | null>(null);
+  const [treasurerIds, setTreasurerIds] = useState<string[]>([]);
+  const [finProjects, setFinProjects] = useState<FinProject[]>([]);
 
   const meRef = useRef<User | null>(null);
   meRef.current = me;
@@ -407,6 +472,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const showToast: AppCtx['showToast'] = useCallback((t) => setToast({ ...t, id: Date.now() }), []);
 
   const clearSession = useCallback(() => {
+    AsyncStorage.removeItem(CACHE_KEY).catch(() => {});
+    setOfflineSince(null);
+    setFinCfg(null);
+    setFinProjects([]);
+    setTreasurerIds([]);
     setMustChange(false);
     setLoaded(false);
     setMe(null);
@@ -430,11 +500,39 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setViewer(null);
   }, []);
 
+  /** Sin internet: muestra la última copia guardada (solo si es de esta misma persona). Devuelve si pudo. */
+  const hydrate = useCallback(async (): Promise<boolean> => {
+    const snap = await readSnapshot();
+    if (!snap) return false;
+    if (meRef.current) {
+      if (meRef.current.id !== snap.uid) return false;
+      setOfflineSince((s) => s ?? snap.savedAt);
+      return true;
+    }
+    setMe(snap.me);
+    setCong(snap.cong);
+    setUsers(snap.users);
+    setAnns(snap.anns);
+    setPrayers(snap.prayers);
+    setEvents(snap.events);
+    setWeekly(snap.weekly);
+    setGroups(snap.groups);
+    setBlockedIds(snap.blocked);
+    setUsageRaw(snap.usage);
+    setLoaded(true);
+    setOfflineSince(snap.savedAt);
+    return true;
+  }, []);
+
   /** Carga la sesión: perfil → congregación → (si está activo) todo el contenido. */
   const doRefresh = useCallback(async () => {
     try {
-      const { data: sess } = await supabase.auth.getSession();
+      const { data: sess, error: serr } = await supabase.auth.getSession();
       const uid = sess.session?.user.id;
+      if (!uid && serr && !meRef.current) {
+        // Sin internet al abrir y la sesión no se pudo renovar: se muestra la última copia guardada.
+        if (await hydrate()) return;
+      }
       setMustChange(!!(sess.session?.user.app_metadata as any)?.clave_temporal && !changedPw.current.has(sess.session!.user.id));
       if (!uid) {
         if (meRef.current) clearSession();
@@ -442,7 +540,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       }
       const { data: plist, error: perr } = await supabase.rpc('perfiles_visibles'); // sin fcm_token; teléfonos solo para líderes/admins
       const prow = (plist as any[] | null)?.find((x) => x.id === uid) ?? null;
-      if (perr) return; // sin conexión: se conserva lo que hay
+      if (perr) {
+        // sin conexión: se conserva lo que hay, o la última copia guardada si se acaba de abrir la app
+        if (!(await hydrate())) setOfflineSince((s) => s ?? Date.now());
+        return;
+      }
       if (!prow) {
         await supabase.auth.signOut();
         clearSession();
@@ -478,7 +580,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       if (user.status !== 'active') return;
       if (wasPending) showToast({ kind: 'push', title: 'Congrega', message: `${congregation?.name ?? 'Tu congregación'} aprobó tu acceso. Ya puedes entrar.` });
 
-      const [a, pv, pt, us, bl, rp, ev, wk, gr, gm, gc, ga] = await Promise.all([
+      const [a, pv, pt, us, bl, rp, ev, wk, gr, gm, gc, ga, fc, ts_, fpv] = await Promise.all([
         loadAnns(),
         supabase.from('peticiones_publicas').select('*').eq('estado', 'publicado'),
         supabase.from('peticiones').select('*').order('creada_en', { ascending: false }).limit(200), // RLS: las propias y, si eres moderador, todas
@@ -491,7 +593,28 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         supabase.from('grupo_miembros').select('*'),
         supabase.from('grupo_cargos').select('*').order('nombre', { ascending: true }),
         supabase.from('grupo_miembro_cargos').select('*'),
+        supabase.from('fin_config').select('*').maybeSingle(),
+        supabase.from('tesoreros').select('usuario_id'),
+        supabase.rpc('fin_proyectos_vista'),
       ]);
+      if (!fc.error) setFinCfg(fc.data ? { currency: fc.data.moneda, membersSee: !!fc.data.miembros_ven_ofrendas, closedUntil: fc.data.cerrado_hasta ?? null } : null);
+      if (!fpv.error)
+        setFinProjects(
+          ((fpv.data as any[]) ?? []).map((r) => ({
+            id: r.id,
+            name: r.nombre,
+            description: r.descripcion ?? '',
+            goal: Number(r.meta),
+            deadline: r.fecha_limite ?? null,
+            closed: !!r.cerrado,
+            raised: Number(r.recaudado),
+            mine: Number(r.mi_aporte),
+            managerId: r.encargado_id ?? null,
+            managerName: r.encargado_nombre ?? '',
+            count: Number(r.aportes),
+          })),
+        );
+      if (ts_.data) setTreasurerIds(ts_.data.map((r: any) => r.usuario_id));
       if (gr.data) setGroups(gr.data.map((r: any) => toGroup(r, gm.data ?? [], gc.data ?? [], ga.data ?? [])));
       if (ev.data) setEvents(ev.data.map(toEvent));
       if (wk.data) setWeekly(wk.data.map(toWeekly));
@@ -511,10 +634,36 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       }
       const row = (us.data as any[] | null)?.[0];
       if (row) setUsageRaw({ members: row.miembros, announcements: row.comunicados, prayers: row.peticiones });
+      setOfflineSince(null);
+      if (a && gr.data && ev.data) {
+        const prayerList: Prayer[] = [];
+        const pm = new Map<string, Prayer>();
+        for (const r of pv.data ?? []) pm.set(r.id, toPrayer(r, { count: r.oraciones, iPray: r.yo_oro }));
+        for (const r of pt.data ?? []) {
+          const prev = pm.get(r.id);
+          pm.set(r.id, toPrayer(r, prev ? { count: prev.prayingCount, iPray: prev.iPray } : undefined));
+        }
+        prayerList.push(...pm.values());
+        const snap: Snapshot = {
+          uid,
+          savedAt: Date.now(),
+          me: user,
+          cong: congregation,
+          users: ((plist as any[]) ?? []).map(toUser),
+          anns: a.slice(0, 60),
+          prayers: prayerList.slice(0, 100),
+          events: ev.data.map(toEvent),
+          weekly: (wk.data ?? []).map(toWeekly),
+          groups: gr.data.map((r: any) => toGroup(r, gm.data ?? [], gc.data ?? [], ga.data ?? [])),
+          blocked: (bl.data ?? []).map((r: any) => r.bloqueado_id),
+          usage: row ? { members: row.miembros, announcements: row.comunicados, prayers: row.peticiones } : EMPTY_USAGE,
+        };
+        AsyncStorage.setItem(CACHE_KEY, JSON.stringify(snap)).catch(() => {});
+      }
     } catch {
       /* sin conexión: se conserva lo que hay en pantalla */
     }
-  }, [clearSession, showToast]);
+  }, [clearSession, hydrate, showToast]);
 
   // Una sola carga a la vez; si piden otra mientras corre, se encola una (no se pierden cambios).
   const running = useRef<Promise<void> | null>(null);
@@ -623,6 +772,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const isMod = me?.role === 'admin' || me?.role === 'leader';
   const isAdmin = me?.role === 'admin';
+  const finOn = cong?.plan === 'premium' && !cong.trial;
+  const canFinance = finOn && !!me && (isAdmin || treasurerIds.includes(me.id));
+  const showFinance = finOn && (canFinance || (!!finCfg && (finCfg.membersSee || finProjects.length > 0)));
   const cid = me?.congregationId ?? '';
   const limits = cong?.limits ?? FREE_LIMITS;
   const limited = cong?.plan !== 'premium';
@@ -635,7 +787,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       members: us.filter((x) => x.status === 'active' || x.status === 'suspended'),
       published: anns
         .filter((a) => a.status === 'published' && alive(a, now) && !blocked.has(a.authorId))
-        .sort((a, b) => pinFirst(a, b) || (b.publishedAt ?? b.createdAt) - (a.publishedAt ?? a.createdAt)),
+        .sort((a, b) => urgentFirst(a, b, now) || pinFirst(a, b) || (b.publishedAt ?? b.createdAt) - (a.publishedAt ?? a.createdAt)),
       drafts: anns.filter((a) => a.status === 'draft' && !a.deleted).sort((a, b) => b.createdAt - a.createdAt),
       prayersApproved: prayers
         .filter((p) => p.status === 'approved' && alive(p, now) && !(p.authorId && blocked.has(p.authorId)))
@@ -702,6 +854,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     joining,
     isMod,
     isAdmin,
+    offlineSince,
+    finCfg,
+    finProjects,
+    treasurerIds,
+    canFinance,
+    showFinance,
     ...scoped,
     blockedIds,
     reports,
@@ -912,6 +1070,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           estado: publish ? 'publicado' : 'borrador',
           duracion_dias: i.durationDays,
           grupo_id: i.groupId ?? null,
+          urgente: !!i.urgent && isAdmin,
         });
         if (error) {
           await removeFiles(paths);
@@ -940,6 +1099,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           imagenes: paths,
           duracion_dias: i.durationDays,
         };
+        if (a.status === 'draft' && isAdmin) patch.urgente = !!i.urgent;
         if (goingLive) patch.estado = 'publicado';
         const { error } = await supabase.from('comunicados').update(patch).eq('id', id);
         if (error) throw error;
@@ -1005,6 +1165,14 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       const patch: Record<string, unknown> = { titulo: i.title.trim(), descripcion: i.body.trim(), duracion_dias: i.durationDays };
       if (p.authorId === me?.id) patch.anonima = i.anonymous; // el anonimato solo lo cambia su autor
       return run(() => supabase.from('peticiones').update(patch).eq('id', id), 'Cambios guardados.');
+    },
+    canAnswerPrayer: (p) => !!me && p.status === 'approved' && (isMod || p.authorId === me.id),
+    answerPrayer: async (id, answered, testimony) => {
+      const p = prayers.find((x) => x.id === id);
+      if (!p || p.status !== 'approved' || !me || !(isMod || p.authorId === me.id)) return fail('No puedes marcar esta petición.');
+      const patch: Record<string, unknown> = { respondida_en: answered ? new Date().toISOString() : null };
+      if (p.authorId === me.id) patch.testimonio = answered ? (testimony ?? '').trim().slice(0, 400) || null : null;
+      return run(() => supabase.from('peticiones').update(patch).eq('id', id), answered ? '¡Gloria a Dios! Petición marcada como respondida.' : 'La petición volvió a estar en oración.');
     },
     moderatePrayer: (id, approve) => {
       if (!isMod) return;

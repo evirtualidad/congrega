@@ -125,7 +125,7 @@ export function Field({
   onChangeText: (t: string) => void;
   placeholder?: string;
   secure?: boolean;
-  keyboardType?: 'default' | 'phone-pad' | 'number-pad';
+  keyboardType?: 'default' | 'phone-pad' | 'number-pad' | 'decimal-pad';
   multiline?: boolean;
   maxLength?: number;
 }) {

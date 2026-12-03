@@ -2,7 +2,10 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Animated, BackHandler, StyleSheet, View } from 'react-native';
 import { RevealContext } from '../ui/Motion';
 import { EASE, T, dur } from '../ui/motion-tokens';
-import { TabBar, TabDef, useBarColor, useKeyboardInset } from '../ui/Chrome';
+import { TabBar, TabDef, useBarColor, useInsets, useKeyboardInset } from '../ui/Chrome';
+import { Txt } from '../ui/Txt';
+import { Icon } from '../ui/Icon';
+import { timeAgo } from '../data/format';
 import { useTheme } from '../theme';
 import { useApp } from '../data/store';
 import { FeedScreen } from './FeedScreen';
@@ -12,10 +15,11 @@ import { CommunityScreen, CommunityTab } from './Community';
 import { ReviewScreen } from './ReviewScreen';
 import { EventsScreen } from './EventsScreen';
 import { ProfileScreen } from './ProfileScreen';
+import { FinanceScreen } from './Finance';
 
-type Tab = 'home' | 'community' | 'calendar' | 'profile' | 'admin' | 'review' | 'members';
+type Tab = 'home' | 'community' | 'calendar' | 'profile' | 'admin' | 'review' | 'members' | 'finance';
 /** Pantallas que cuelgan de Perfil: el dock sigue marcando Perfil. */
-const SUB: Tab[] = ['admin', 'review', 'members'];
+const SUB: Tab[] = ['admin', 'review', 'members', 'finance'];
 
 /**
  * Cambio de sección con dirección: la pantalla nueva entra desde el lado hacia el que se mueve el dock
@@ -24,6 +28,7 @@ const SUB: Tab[] = ['admin', 'review', 'members'];
 export function Main() {
   const app = useApp();
   const { c } = useTheme();
+  const ins = useInsets();
   const barColor = useBarColor();
   const kb = useKeyboardInset();
   const [cur, setCur] = useState<Tab>('home');
@@ -52,6 +57,7 @@ export function Main() {
     if (k === 'admin') back.current = 'profile';
     else if (k === 'review') back.current = cur === 'home' ? 'home' : 'admin';
     else if (k === 'members') back.current = 'admin';
+    else if (k === 'finance') back.current = 'profile';
     const order: string[] = [...tabs.map((x) => x.key), ...SUB];
     dir.current = Math.sign(order.indexOf(k) - order.indexOf(cur)) || 1;
     setPrev(cur);
@@ -82,6 +88,7 @@ export function Main() {
 
   // Si cambia el rol y la sección ya no existe, volver al inicio.
   useEffect(() => {
+    if (cur === 'finance') { if (!app.showFinance) setCur('profile'); return; }
     if (SUB.includes(cur) && !app.isMod) setCur('home');
     else if (cur === 'members' && !app.isAdmin) setCur('home');
   }, [app.isMod, app.isAdmin, cur]);
@@ -93,7 +100,8 @@ export function Main() {
     if (k === 'admin') return app.isMod ? <AdminScreen onBack={() => go('profile')} goReview={() => go('review')} goMembers={() => go('members')} goGroups={() => goCommunity('groups')} /> : null;
     if (k === 'review') return app.isMod ? <ReviewScreen onBack={() => go(back.current)} /> : null;
     if (k === 'members') return app.isAdmin ? <MembersScreen onBack={() => go('admin')} /> : null;
-    return <ProfileScreen goAdmin={() => go('admin')} />;
+    if (k === 'finance') return app.showFinance ? <FinanceScreen onBack={() => go('profile')} /> : null;
+    return <ProfileScreen goAdmin={() => go('admin')} goFinance={() => go('finance')} />;
   };
 
   // Botón "atrás" de Android: sale de la pantalla secundaria o del grupo abierto.
@@ -102,7 +110,7 @@ export function Main() {
     if (!SUB.includes(cur) && !inGroup) return;
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
       if (inGroup) setGroupId(null);
-      else go(cur === 'admin' ? 'profile' : cur === 'members' ? 'admin' : back.current);
+      else go(cur === 'admin' || cur === 'finance' ? 'profile' : cur === 'members' ? 'admin' : back.current);
       return true;
     });
     return () => sub.remove();
@@ -145,6 +153,14 @@ export function Main() {
       <View style={{ flex: 1, backgroundColor: c.bg, borderBottomLeftRadius: kb.open ? 0 : 30, borderBottomRightRadius: kb.open ? 0 : 30, overflow: 'hidden' }}>
         {prev && layer(prev, false)}
         {layer(cur, true)}
+        {app.offlineSince != null && (
+          <View pointerEvents="none" style={{ position: 'absolute', top: ins.top + 6, left: 0, right: 0, alignItems: 'center', zIndex: 50 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, paddingVertical: 7, borderRadius: 999, backgroundColor: c.warnSoft }}>
+              <Icon name="clock" size={14} color={c.warn} />
+              <Txt v="tiny" color="warn">{`Sin conexión · actualizado ${timeAgo(app.offlineSince)}`}</Txt>
+            </View>
+          </View>
+        )}
       </View>
       {!kb.open && <TabBar tabs={tabs} value={cur === 'review' && back.current === 'home' ? 'home' : SUB.includes(cur) ? 'profile' : cur} onChange={(k) => go(k as Tab)} onReselect={(k) => { if (k === 'community') setGroupId(null); if (SUB.includes(cur)) go(k as Tab); }} />}
     </View>

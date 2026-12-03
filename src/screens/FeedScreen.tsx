@@ -197,7 +197,8 @@ export function FeedScreen({ goPrayers, goProfile, goReview, goGroups }: { goPra
         renderItem={({ item: a, index: i }) => {
           const card = (
             <View style={{ gap: 18 }}>
-              {i === 0 && a.pinnedAt != null && <SectionLabel icon="pin" label="Fijados" />}
+              {i === 0 && a.urgent && <SectionLabel icon="flame" label="Urgente" />}
+              {i === 0 && !a.urgent && a.pinnedAt != null && <SectionLabel icon="pin" label="Fijados" />}
               {i === firstUnpinned && firstUnpinned > 0 && <SectionLabel label="Recientes" />}
               <AnnouncementCard a={a} />
             </View>
@@ -245,7 +246,7 @@ export function AnnouncementCard({ a }: { a: Announcement }) {
   const open = () => app.openDetail('announcement', a.id);
 
   return (
-    <PostCard onOpen={open} label={`Abrir comunicado ${a.title}`} pinned={a.pinnedAt != null}>
+    <PostCard onOpen={open} label={`Abrir comunicado ${a.title}`} pinned={a.pinnedAt != null} urgent={a.urgent}>
       <PostHeader
         avatar={<Avatar name={author?.name ?? '?'} size={40} />}
         name={author?.name ?? ''}

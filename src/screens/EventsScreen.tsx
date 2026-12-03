@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 import { Animated, Pressable, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
-import { Badge, IconButton, Segmented } from '../ui/Controls';
+import { Badge, Button, IconButton, Segmented } from '../ui/Controls';
+import { addWeeklyToCalendar, shareWeeklyText } from '../lib/shareEvent';
 import { Card, Fab, TAB_SPACE, useInsets } from '../ui/Chrome';
 import { Icon } from '../ui/Icon';
 import { PopOnChange, Press, Reveal, smooth, useScrollFx } from '../ui/Motion';
@@ -271,6 +272,18 @@ export function WeeklyCard({ w, tint }: { w: WeeklyEvent; tint: number }) {
           </Txt>
         </Pressable>
       )}
+
+      <View style={{ flexDirection: 'row', gap: 10 }}>
+        <Button
+          small
+          variant="soft"
+          icon="calendar"
+          label="Al calendario"
+          style={{ flex: 1 }}
+          onPress={() => void addWeeklyToCalendar(w).then((ok) => !ok && app.showToast({ kind: 'error', message: 'Este dispositivo no permite compartir archivos.' })).catch(() => app.showToast({ kind: 'error', message: 'No se pudo crear el evento.' }))}
+        />
+        <Button small variant="soft" icon="send" label="Compartir" style={{ flex: 1 }} onPress={() => void shareWeeklyText(w, app.cong?.name).catch(() => {})} />
+      </View>
 
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
         {group && <Badge label={group.name} tone="accent" icon="users" />}

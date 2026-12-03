@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Image, Pressable, View } from 'react-native';
-import * as ImagePicker from 'expo-image-picker';
-import * as ImageManipulator from 'expo-image-manipulator';
+import { pickCompressed } from '../lib/pickImage';
 import { Art } from '../ui/Art';
 import { Button, Field, Toggle } from '../ui/Controls';
 import { Sheet } from '../ui/Chrome';
@@ -20,26 +19,6 @@ import { ANNOUNCEMENT_DURATIONS, DAY, DEFAULT_ANNOUNCEMENT_DAYS, DEFAULT_PRAYER_
 import type { ImageRef } from '../data/types';
 
 const MAX_IMAGES = 3;
-
-/** Elige imágenes y las comprime en el dispositivo (ancho máx. 1280 px, JPEG 70 %). */
-async function pickCompressed(limit: number): Promise<ImageRef[]> {
-  const res = await ImagePicker.launchImageLibraryAsync({
-    mediaTypes: ['images'],
-    allowsMultipleSelection: true,
-    selectionLimit: limit,
-    quality: 1,
-  });
-  if (res.canceled) return [];
-  const out: ImageRef[] = [];
-  for (const a of res.assets.slice(0, limit)) {
-    const ctx = ImageManipulator.ImageManipulator.manipulate(a.uri);
-    if ((a.width ?? 0) > 1280) ctx.resize({ width: 1280 });
-    const rendered = await ctx.renderAsync();
-    const saved = await rendered.saveAsync({ compress: 0.7, format: ImageManipulator.SaveFormat.JPEG });
-    out.push({ kind: 'uri', uri: saved.uri });
-  }
-  return out;
-}
 
 export function Sheets() {
   const app = useApp();
@@ -131,6 +110,7 @@ function AnnouncementSheet({ open }: { open: boolean }) {
   const [images, setImages] = useState<ImageRef[]>([]);
   const [err, setErr] = useState('');
   const [days, setDays] = useState<number | null>(DEFAULT_ANNOUNCEMENT_DAYS);
+  const [urgent, setUrgent] = useState(false);
   const editing = open && app.sheetId ? app.findAnnouncement(app.sheetId) : undefined;
   const isDraft = editing?.status === 'draft';
 
@@ -141,11 +121,13 @@ function AnnouncementSheet({ open }: { open: boolean }) {
       setImages([]);
       setErr('');
       setDays(DEFAULT_ANNOUNCEMENT_DAYS);
+      setUrgent(false);
     } else if (editing) {
       setTitle(editing.title);
       setBody(editing.body);
       setImages(editing.images);
       setDays(editing.durationDays);
+      setUrgent(editing.urgent);
     }
   }, [open, app.sheetId]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -156,7 +138,7 @@ function AnnouncementSheet({ open }: { open: boolean }) {
   const submit = async (publish: boolean) => {
     if (saving) return;
     setSaving(true);
-    const input = { title, body, images, durationDays: days, groupId: editing ? editing.groupId : app.sheetGroupId };
+    const input = { title, body, images, durationDays: days, urgent, groupId: editing ? editing.groupId : app.sheetGroupId };
     const r = await (editing ? app.updateAnnouncement(editing.id, input, publish) : app.createAnnouncement(input, publish));
     setSaving(false);
     if (r.ok) app.openSheet(null);
@@ -203,6 +185,15 @@ function AnnouncementSheet({ open }: { open: boolean }) {
             : `Se elimina solo ${days === 1 ? '1 día' : `${days} días`} después de publicarse. No hace falta que nadie lo borre.`
         }
       />
+
+      {app.isAdmin && (!editing || isDraft) && (
+        <View style={{ gap: 6 }}>
+          <Toggle value={urgent} onChange={setUrgent} label="Comunicado urgente" />
+          <Txt v="small" color="inkSoft">
+            {urgent ? 'Se avisa a todos con una notificación prioritaria y se destaca en el inicio. Solo puede haber uno cada 24 horas; una vez publicado no se puede cambiar.' : 'Úsalo solo para avisos que no pueden esperar.'}
+          </Txt>
+        </View>
+      )}
 
       {free && !editing && (
         <Txt v="small" color={left <= 2 ? 'danger' : 'inkSoft'}>

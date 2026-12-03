@@ -50,6 +50,8 @@ export interface Announcement {
   readCount: number;
   iLiked: boolean;
   iRead: boolean;
+  /** Comunicado urgente: notificación prioritaria y aviso destacado. Solo lo publica un administrador. */
+  urgent: boolean;
   /** Momento en que el administrador lo fijó; null = no está fijado. */
   pinnedAt: number | null;
   /** Grupo o ministerio al que pertenece; null = para toda la congregación. */
@@ -75,6 +77,9 @@ export interface Prayer {
   iPray: boolean;
   /** Momento en que el administrador la fijó; null = no está fijada. */
   pinnedAt: number | null;
+  /** Cuándo se marcó como respondida (null = sigue en oración) y el testimonio opcional de quien la escribió. */
+  answeredAt: number | null;
+  testimony: string;
 }
 
 export const ROLE_LABEL: Record<Role, string> = {

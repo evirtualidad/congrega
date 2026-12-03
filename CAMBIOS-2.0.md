@@ -113,3 +113,30 @@ Conserva el diseño de la versión oficial (índigo, Bricolage + Figtree, pastel
 - Bitácora de acciones (tabla `bitacora`, solo lectura para el super admin): pagos, anulaciones, plan, suspensión/eliminación, cambios de administrador y contraseñas.
 - Los pagos ya no se borran: se anulan con motivo y, opcionalmente, revirtiendo el vencimiento (`portal_anular_pago`) y salen de los totales y del CSV.
 - CSP y SRI en el portal; gráfico de ingresos de 12 meses.
+## Etapa 5 — Valor para el usuario
+- Eventos (puntuales y semanales): botones "Al calendario" (archivo .ics, los semanales con repetición) y "Compartir" (texto por WhatsApp u otra app). Requiere reconstruir la app (nuevas dependencias nativas expo-file-system y expo-sharing).
+- Comunicado urgente (solo administradores): interruptor al crear, aviso destacado en rojo arriba del inicio durante 24 h, notificación de prioridad alta con canal propio en Android. La base permite como máximo uno cada 24 h por congregación. Migración `20261203_comunicado_urgente.sql`; función `push` v13.
+- Peticiones respondidas: botón "Marcar como respondida" (autor, líderes y administradores) con testimonio opcional de hasta 400 caracteres que solo escribe quien hizo la petición; etiqueta "Respondida" y pestaña nueva. Migración `20261204_peticiones_respondidas.sql`.
+- Modo sin conexión (solo lectura): la app guarda una copia de lo último que vio (comunicados, peticiones, eventos, grupos, miembros). Sin internet abre con esa copia y muestra "Sin conexión · actualizado hace X"; al volver la red se sincroniza sola. Publicar, aprobar y demás acciones piden conexión. La copia se borra al cerrar sesión.
+
+## Etapa 6A — Finanzas (base)
+- Finanzas se organiza en dos pestañas: Resumen (saldo, ingresos, gastos y movimientos) y Ajustes (cierre de periodo, quién ve las ofrendas, tesoreros y categorías).
+- Nueva pantalla Finanzas (Perfil → Finanzas), solo con plan pagado (no en la prueba).
+- Primera vez: el administrador elige la moneda (queda fija) y puede registrar un saldo inicial.
+- Ingresos y gastos por categoría, saldo, resumen mensual, anulación con motivo (nada se borra) y cierre de periodo.
+- Rol de tesorero (lo nombra el administrador); el administrador decide si los miembros ven los totales de ofrenda (nunca quién dio ni los gastos).
+- Migración `20261205_finanzas_base.sql`; todo se escribe con funciones y queda en `fin_bitacora`.
+
+## Etapa 6B — Proyectos con meta
+- Finanzas → Proyectos: el administrador o tesorero crea un proyecto con meta, descripción, fecha límite opcional y un encargado.
+- El encargado (cualquier miembro) registra los aportes, de cualquier monto, de un miembro o de otra persona; se anulan con motivo. La barra de avance suma los aportes vigentes.
+- Todos los miembros ven el avance de cada proyecto y lo que aportaron ellos; los aportes de otros solo los ven tesorería y el encargado.
+- Migración `20261206_finanzas_proyectos.sql`.
+
+## Etapa 6C — Reportes, comprobantes y recordatorios (Finanzas)
+- **Exportar a CSV** (se comparte desde el menú del teléfono): movimientos del mes o todos (pestaña Resumen) y aportes de cada proyecto. Abre bien en Excel y Google Sheets (UTF-8, celdas protegidas contra fórmulas).
+- **Recibo de aporte**: al tocar un aporte, "Enviar recibo" genera un texto con proyecto, monto, fecha, total del aportante y lo que falta de la meta; se envía por WhatsApp u otra app. "Anular" sigue ahí.
+- **Comprobante (foto)** en ingresos y gastos: se adjunta al registrar o después (Adjuntar/Cambiar foto, Ver comprobante). Se guarda en un almacén **privado** (`comprobantes`), visible solo para tesorería y administración de esa congregación (enlace firmado de 2 minutos).
+- **Recordatorio de proyecto por vencer**: cada día (8:00 Honduras), si la fecha límite es en 3 días o menos y la meta no se cumplió, aviso push al encargado, tesoreros y administradores (una vez por fecha límite). Edge function `push` v14.
+- Migración: `20261207_finanzas_reportes.sql` (ya aplicada).
+- Pendiente de probar en dispositivo; requiere APK nuevo (expo-file-system / expo-sharing).
