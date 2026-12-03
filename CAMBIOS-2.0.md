@@ -116,6 +116,7 @@ Conserva el diseño de la versión oficial (índigo, Bricolage + Figtree, pastel
 - Modo sin conexión (solo lectura): la app guarda una copia de lo último que vio (comunicados, peticiones, eventos, grupos, miembros). Sin internet abre con esa copia y muestra "Sin conexión · actualizado hace X"; al volver la red se sincroniza sola. Publicar, aprobar y demás acciones piden conexión. La copia se borra al cerrar sesión.
 
 ## Etapa 6A — Finanzas (base)
+- Finanzas se organiza en dos pestañas: Resumen (saldo, ingresos, gastos y movimientos) y Ajustes (cierre de periodo, quién ve las ofrendas, tesoreros y categorías).
 - Nueva pantalla Finanzas (Perfil → Finanzas), solo con plan pagado (no en la prueba).
 - Primera vez: el administrador elige la moneda (queda fija) y puede registrar un saldo inicial.
 - Ingresos y gastos por categoría, saldo, resumen mensual, anulación con motivo (nada se borra) y cierre de periodo.
