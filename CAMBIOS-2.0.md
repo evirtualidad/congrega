@@ -140,3 +140,9 @@ Conserva el diseño de la versión oficial (índigo, Bricolage + Figtree, pastel
 - **Recordatorio de proyecto por vencer**: cada día (8:00 Honduras), si la fecha límite es en 3 días o menos y la meta no se cumplió, aviso push al encargado, tesoreros y administradores (una vez por fecha límite). Edge function `push` v14.
 - Migración: `20261207_finanzas_reportes.sql` (ya aplicada).
 - Pendiente de probar en dispositivo; requiere APK nuevo (expo-file-system / expo-sharing).
+
+## Inicio estilo B (prueba de rediseño)
+- Cabecera oscura con "Hola, {nombre} / estás al día.", número grande de comunicados publicados, "+N esta semana", peticiones activas y botones Peticiones / Grupos.
+- Hoja blanca (con el tema) que sube sobre la cabecera; la cabecera reacciona: se queda atrás, se achica, se aleja y se desvanece (Animated nativo, sin librerías nuevas).
+- Barra superior fija (congregación + perfil); avisos del plan, pendientes, guía, próximo evento y comunicados con imagen viven en la hoja.
+- Iconos de la barra de estado claros en Inicio. Colores de la cabecera: constantes HERO_* al inicio de `src/screens/FeedScreen.tsx`.
