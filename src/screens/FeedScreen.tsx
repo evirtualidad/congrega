@@ -1,4 +1,4 @@
-import React, { useRef } from 'react';
+import React, { useRef, useState } from 'react';
 import { Animated, Easing, Text, View } from 'react-native';
 import { Gallery, Mark } from '../ui/Art';
 import { Avatar } from '../ui/Cards';
@@ -42,6 +42,8 @@ export function FeedScreen({ goPrayers, goProfile, goReview, goGroups }: { goPra
   const greetFx = recede(200, 0.7, 0.92);
   const numFx = recede(240, 0.8, 0.84);
   const btnFx = recede(170, 0.55, 0.9);
+  const barH = top + 66;
+  const [sheetTop, setSheetTop] = useState(0);
   const shownPublished = useCount(app.published.length);
   const weekAgo = Date.now() - 7 * 86400000;
   const newThisWeek = app.published.filter((a) => (a.publishedAt ?? a.createdAt) >= weekAgo).length;
@@ -91,12 +93,15 @@ export function FeedScreen({ goPrayers, goProfile, goReview, goGroups }: { goPra
   })();
   const planNotice = planNotice0 ?? packNotice;
 
-  const barH = top + 66;
-
   return (
     <View style={{ flex: 1, backgroundColor: heroBg }}>
-      {/* Relleno de la hoja por si la lista es corta */}
-      <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, bottom: 0, top: '62%', backgroundColor: c.bg }} />
+      {/* Relleno de la hoja por si la lista es corta: acompaña al scroll (también en el rebote) para no dejar huecos */}
+      {sheetTop > 0 && (
+        <Animated.View
+          pointerEvents="none"
+          style={{ position: 'absolute', left: 0, right: 0, top: barH + sheetTop + 60, height: 3000, backgroundColor: c.bg, transform: [{ translateY: Animated.multiply(y, -1) }] }}
+        />
+      )}
 
       {/* Barra fija: congregación + perfil. La hoja pasa por debajo. */}
       <View
@@ -229,7 +234,7 @@ export function FeedScreen({ goPrayers, goProfile, goReview, goGroups }: { goPra
             </View>
 
             {/* Hoja: sube por encima de la cabecera */}
-            <View style={{ backgroundColor: c.bg, borderTopLeftRadius: 36, borderTopRightRadius: 36, paddingTop: 10 }}>
+            <View onLayout={(e) => setSheetTop(e.nativeEvent.layout.y)} style={{ backgroundColor: c.bg, borderTopLeftRadius: 36, borderTopRightRadius: 36, paddingTop: 10 }}>
               <View style={{ width: 40, height: 4, borderRadius: 2, backgroundColor: c.line, alignSelf: 'center', marginBottom: 6 }} />
 
               {/* Avisos del plan al administrador (y al líder en solo lectura) */}
