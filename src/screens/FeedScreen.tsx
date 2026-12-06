@@ -44,6 +44,7 @@ export function FeedScreen({ goPrayers, goProfile, goReview, goGroups }: { goPra
   const btnFx = recede(170, 0.55, 0.9);
   const barH = top + 66;
   const [sheetTop, setSheetTop] = useState(0);
+  const [listH, setListH] = useState(0);
   const shownPublished = useCount(app.published.length);
   const weekAgo = Date.now() - 7 * 86400000;
   const newThisWeek = app.published.filter((a) => (a.publishedAt ?? a.createdAt) >= weekAgo).length;
@@ -51,7 +52,7 @@ export function FeedScreen({ goPrayers, goProfile, goReview, goGroups }: { goPra
   const pending = app.isMod ? app.pendingUsers.length + app.drafts.length + app.prayersPending.length + app.reportCount : 0;
   const firstUnpinned = app.published.findIndex((a) => a.pinnedAt == null);
   const unread = app.published.filter((a) => !a.iRead).length;
-  const pull = usePullRefresh();
+  const pull = usePullRefresh(HERO_INK);
   const planLabel = (() => {
     const cg = app.cong;
     if (cg?.plan !== 'premium') return 'Sin suscripción';
@@ -104,7 +105,7 @@ export function FeedScreen({ goPrayers, goProfile, goReview, goGroups }: { goPra
       )}
 
       {/* Barra fija: congregación + perfil. La hoja pasa por debajo. */}
-      <View
+      <Animated.View
         style={{
           position: 'absolute',
           top: 0,
@@ -112,6 +113,8 @@ export function FeedScreen({ goPrayers, goProfile, goReview, goGroups }: { goPra
           right: 0,
           zIndex: 5,
           backgroundColor: heroBg,
+          // sigue al dedo al halar hacia abajo, para que se vea el indicador de actualizar (iOS)
+          transform: [{ translateY: y.interpolate({ inputRange: [-300, 0], outputRange: [300, 0], extrapolateRight: 'clamp' }) }],
           paddingTop: top + 8,
           paddingBottom: 10,
           paddingHorizontal: 20,
@@ -155,7 +158,7 @@ export function FeedScreen({ goPrayers, goProfile, goReview, goGroups }: { goPra
         <Press onPress={goProfile} accessibilityRole="button" accessibilityLabel="Abrir mi perfil" scaleTo={0.9}>
           <Avatar name={me.name} size={44} />
         </Press>
-      </View>
+      </Animated.View>
 
       <Animated.FlatList
         data={app.published}
@@ -166,7 +169,8 @@ export function FeedScreen({ goPrayers, goProfile, goReview, goGroups }: { goPra
         initialNumToRender={6}
         maxToRenderPerBatch={6}
         windowSize={7}
-        contentContainerStyle={{ paddingTop: barH }}
+        onLayout={(e) => setListH(e.nativeEvent.layout.height)}
+        contentContainerStyle={{ paddingTop: barH, minHeight: listH + sheetTop }}
         showsVerticalScrollIndicator={false}
         ListFooterComponent={<View style={{ height: TAB_SPACE + 40, backgroundColor: c.bg }} />}
         ListHeaderComponent={

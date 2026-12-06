@@ -9,7 +9,21 @@ import { R, useTheme } from '../theme';
 import { useApp } from '../data/store';
 
 /** Estado vacío: un círculo de color con su icono, qué falta y, si se puede, el botón para resolverlo. */
-export function EmptyState({ icon, tint, title, text, actionLabel, onAction }: { icon: IconName; tint: number; title: string; text: string; actionLabel?: string; onAction?: () => void }) {
+export function EmptyState({
+  icon,
+  tint,
+  title,
+  text,
+  actionLabel,
+  onAction,
+}: {
+  icon: IconName;
+  tint: number;
+  title: string;
+  text: string;
+  actionLabel?: string;
+  onAction?: () => void;
+}) {
   const { c } = useTheme();
   return (
     <View style={{ alignItems: 'center', gap: 12, paddingVertical: 28, paddingHorizontal: 12 }}>
@@ -78,14 +92,14 @@ export function FeedSkeleton() {
 }
 
 /** Deslizar hacia abajo para actualizar: se pasa como `refreshControl` a cualquier ScrollView. */
-export function usePullRefresh() {
+export function usePullRefresh(tint?: string) {
   const { c } = useTheme();
   const app = useApp();
   const [on, setOn] = useState(false);
   return (
     <RefreshControl
       refreshing={on}
-      tintColor={c.accent}
+      tintColor={tint ?? c.accent}
       colors={[c.accent]}
       progressBackgroundColor={c.surface}
       onRefresh={() => {
