@@ -140,3 +140,10 @@ Conserva el diseño de la versión oficial (índigo, Bricolage + Figtree, pastel
 - **Recordatorio de proyecto por vencer**: cada día (8:00 Honduras), si la fecha límite es en 3 días o menos y la meta no se cumplió, aviso push al encargado, tesoreros y administradores (una vez por fecha límite). Edge function `push` v14.
 - Migración: `20261207_finanzas_reportes.sql` (ya aplicada).
 - Pendiente de probar en dispositivo; requiere APK nuevo (expo-file-system / expo-sharing).
+
+## Inicio estilo D (prueba de rediseño, inspirado en Dribbble "Finance Dashboard" de Ronas IT)
+- Cabecera carbón (#242523) con "Hola, {nombre} / estás al día." en Outfit ligera, resumen y el ticket del próximo evento con "Asistiré".
+- Hoja crema que sube sobre la cabecera, con grupos tipo historias (anillo rojo si hay comunicados sin leer) y los comunicados de siempre con sus imágenes.
+- La cabecera retrocede al subir la hoja; la barra superior baja con el dedo para que se vea el indicador de actualizar en iOS.
+- Fuente nueva: `@expo-google-fonts/outfit` (solo el Inicio la usa). Requiere `npm install` y APK nuevo.
+- Prueba: el resto de pantallas y el dock no cambian.

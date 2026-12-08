@@ -78,14 +78,14 @@ export function FeedSkeleton() {
 }
 
 /** Deslizar hacia abajo para actualizar: se pasa como `refreshControl` a cualquier ScrollView. */
-export function usePullRefresh() {
+export function usePullRefresh(tint?: string) {
   const { c } = useTheme();
   const app = useApp();
   const [on, setOn] = useState(false);
   return (
     <RefreshControl
       refreshing={on}
-      tintColor={c.accent}
+      tintColor={tint ?? c.accent}
       colors={[c.accent]}
       progressBackgroundColor={c.surface}
       onRefresh={() => {

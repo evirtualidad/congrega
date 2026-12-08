@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Animated, BackHandler, StyleSheet, View } from 'react-native';
+import { StatusBar } from 'expo-status-bar';
 import { RevealContext } from '../ui/Motion';
 import { EASE, T, dur } from '../ui/motion-tokens';
 import { TabBar, TabDef, useBarColor, useInsets, useKeyboardInset } from '../ui/Chrome';
@@ -27,7 +28,7 @@ const SUB: Tab[] = ['admin', 'review', 'members', 'finance'];
  */
 export function Main() {
   const app = useApp();
-  const { c } = useTheme();
+  const { c, dark } = useTheme();
   const ins = useInsets();
   const barColor = useBarColor();
   const kb = useKeyboardInset();
@@ -149,6 +150,8 @@ export function Main() {
 
   return (
     <View style={{ flex: 1, backgroundColor: kb.open ? c.bg : barColor, paddingBottom: kb.inset }} onLayout={kb.onLayout}>
+      {/* El Inicio tiene cabecera oscura: iconos claros allí, aunque el tema sea claro */}
+      <StatusBar style={dark || cur === 'home' ? 'light' : 'dark'} />
       {/* El contenido cubre la barra con las esquinas inferiores redondeadas (redondeo inverso) */}
       <View style={{ flex: 1, backgroundColor: c.bg, borderBottomLeftRadius: kb.open ? 0 : 30, borderBottomRightRadius: kb.open ? 0 : 30, overflow: 'hidden' }}>
         {prev && layer(prev, false)}
