@@ -47,6 +47,8 @@ export function FeedScreen({ goPrayers, goProfile, goReview, goGroups }: { goPra
   const barH = top + 66;
   const [sheetTop, setSheetTop] = useState(0);
   const [listH, setListH] = useState(0);
+  // Tope en iOS: si el gesto empieza con la lista ya arriba se permite halar (actualizar); si viene de abajo, el impulso se detiene en el tope sin rebote elástico.
+  const [canPull, setCanPull] = useState(true);
   const ev = app.eventsUpcoming[0];
   const me = app.me!;
   const pending = app.isMod ? app.pendingUsers.length + app.drafts.length + app.prayersPending.length + app.reportCount : 0;
@@ -150,6 +152,9 @@ export function FeedScreen({ goPrayers, goProfile, goReview, goGroups }: { goPra
         keyExtractor={(a) => a.id}
         refreshControl={pull}
         onScroll={onScroll}
+        bounces={canPull}
+        alwaysBounceVertical={canPull}
+        onScrollBeginDrag={(e) => setCanPull(e.nativeEvent.contentOffset.y <= 1)}
         scrollEventThrottle={16}
         initialNumToRender={6}
         maxToRenderPerBatch={6}
