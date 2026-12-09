@@ -147,3 +147,4 @@ Conserva el diseño de la versión oficial (índigo, Bricolage + Figtree, pastel
 - La cabecera retrocede al subir la hoja; la barra superior baja con el dedo para que se vea el indicador de actualizar en iOS.
 - Fuente nueva: `@expo-google-fonts/outfit` (solo el Inicio la usa). Requiere `npm install` y APK nuevo.
 - Prueba: el resto de pantallas y el dock no cambian.
+- Inicio D: elástico al soltar (si la hoja queda a medias, sigue hacia donde iba el gesto: arriba o abajo) y, al leer hacia abajo, se esconden la barra superior (queda una franja para hora/batería) y el dock; vuelven al subir un poco o al cambiar de pestaña. Código: `src/ui/dockFx.ts`.

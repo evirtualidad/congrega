@@ -1,5 +1,6 @@
 import React, { useRef, useState } from 'react';
-import { Animated, Easing, ScrollView, View } from 'react-native';
+import { Animated, Easing, FlatList, ScrollView, View } from 'react-native';
+import { chromeHide, setChromeHidden } from '../ui/dockFx';
 import { Gallery, Thumb } from '../ui/Art';
 import { Avatar } from '../ui/Cards';
 import { Card, Fab, TAB_SPACE, useInsets } from '../ui/Chrome';
@@ -33,7 +34,30 @@ export function FeedScreen({ goPrayers, goProfile, goReview, goGroups }: { goPra
   const sheetBg = dark ? c.surface : '#FFFEFA';
   // Al subir la hoja blanca, la cabecera oscura "reacciona": se queda atrás, se achica, se aleja y se desvanece.
   const y = useRef(new Animated.Value(0)).current;
-  const onScroll = Animated.event([{ nativeEvent: { contentOffset: { y } } }], { useNativeDriver: true });
+  const listRef = useRef<FlatList<Announcement>>(null);
+  const sheetTopRef = useRef(0);
+  const lastY = useRef(0);
+  // Leyendo hacia abajo se esconden la barra y el dock (más espacio); al subir un poco vuelven.
+  const onScroll = Animated.event([{ nativeEvent: { contentOffset: { y } } }], {
+    useNativeDriver: true,
+    listener: (e: any) => {
+      const v = e.nativeEvent.contentOffset.y as number;
+      const d = v - lastY.current;
+      lastY.current = v;
+      if (v <= sheetTopRef.current * 0.6) setChromeHidden(false);
+      else if (d > 5) setChromeHidden(true);
+      else if (d < -5) setChromeHidden(false);
+    },
+  });
+  // Elástico: al soltar con la hoja a medias, se va hacia donde iba el gesto (arriba o abajo).
+  const snap = (e: any) => {
+    const v = e.nativeEvent.contentOffset.y as number;
+    const vel = e.nativeEvent.velocity?.y ?? 0;
+    const top = sheetTopRef.current;
+    if (top <= 0 || v <= 1 || v >= top) return;
+    const target = vel > 0.25 ? top : vel < -0.25 ? 0 : v > top / 2 ? top : 0;
+    listRef.current?.scrollToOffset({ offset: target, animated: true });
+  };
   const recede = (range: number, lag: number, minScale: number) => ({
     opacity: y.interpolate({ inputRange: [0, range], outputRange: [1, 0], easing: Easing.inOut(Easing.quad), extrapolate: 'clamp' }),
     transformOrigin: 'left top',
@@ -114,38 +138,39 @@ export function FeedScreen({ goPrayers, goProfile, goReview, goGroups }: { goPra
         />
       )}
 
-      {/* Barra fija: congregación + perfil. La hoja pasa por debajo. Baja con el dedo para dejar ver el indicador de actualizar. */}
+      {/* Barra fija: congregación + perfil. La hoja pasa por debajo. Se esconde al leer hacia abajo (queda una franja para la hora y la batería). */}
       <Animated.View
-        style={{
-          position: 'absolute',
-          top: 0,
-          left: 0,
-          right: 0,
-          zIndex: 5,
-          backgroundColor: heroBg,
-          transform: [{ translateY: y.interpolate({ inputRange: [-300, 0], outputRange: [300, 0], extrapolateRight: 'clamp' }) }],
-          paddingTop: top + 8,
-          paddingBottom: 10,
-          paddingHorizontal: 20,
-          flexDirection: 'row',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-        }}
+        pointerEvents="box-none"
+        style={{ position: 'absolute', top: 0, left: 0, right: 0, zIndex: 5, transform: [{ translateY: chromeHide.interpolate({ inputRange: [0, 1], outputRange: [0, -66] }) }] }}
       >
-        <View style={{ flexShrink: 1, minHeight: 44, justifyContent: 'center' }}>
-          <Txt v="body" numberOfLines={1} style={{ color: D_INK, fontFamily: OF.m, fontSize: 17, lineHeight: 22 }}>
-            {app.cong?.name}
-          </Txt>
-          {app.isAdmin && (
-            <Txt v="tiny" numberOfLines={1} style={{ color: D_SOFT, fontFamily: OF.r }}>
-              {planLabel}
+        <Animated.View
+          style={{
+            backgroundColor: heroBg,
+            transform: [{ translateY: y.interpolate({ inputRange: [-300, 0], outputRange: [300, 0], extrapolateRight: 'clamp' }) }],
+            paddingTop: top + 8,
+            paddingBottom: 10,
+            paddingHorizontal: 20,
+            flexDirection: 'row',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+          }}
+        >
+          <View style={{ flexShrink: 1, minHeight: 44, justifyContent: 'center' }}>
+            <Txt v="body" numberOfLines={1} style={{ color: D_INK, fontFamily: OF.m, fontSize: 17, lineHeight: 22 }}>
+              {app.cong?.name}
             </Txt>
-          )}
-        </View>
-        <Press onPress={goProfile} accessibilityRole="button" accessibilityLabel="Abrir mi perfil" scaleTo={0.9}>
-          <Avatar name={me.name} size={44} />
-        </Press>
+            {app.isAdmin && (
+              <Txt v="tiny" numberOfLines={1} style={{ color: D_SOFT, fontFamily: OF.r }}>
+                {planLabel}
+              </Txt>
+            )}
+          </View>
+          <Press onPress={goProfile} accessibilityRole="button" accessibilityLabel="Abrir mi perfil" scaleTo={0.9}>
+            <Avatar name={me.name} size={44} />
+          </Press>
+        </Animated.View>
       </Animated.View>
+      <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, height: top, zIndex: 6, backgroundColor: heroBg }} />
 
       <Animated.FlatList
         data={app.published}
@@ -155,6 +180,8 @@ export function FeedScreen({ goPrayers, goProfile, goReview, goGroups }: { goPra
         bounces={canPull}
         alwaysBounceVertical={canPull}
         onScrollBeginDrag={(e) => setCanPull(e.nativeEvent.contentOffset.y <= 1)}
+        onScrollEndDrag={snap}
+        ref={listRef as any}
         scrollEventThrottle={16}
         initialNumToRender={6}
         maxToRenderPerBatch={6}
@@ -191,7 +218,13 @@ export function FeedScreen({ goPrayers, goProfile, goReview, goGroups }: { goPra
             </View>
 
             {/* Hoja: sube por encima de la cabecera */}
-            <View onLayout={(e) => setSheetTop(e.nativeEvent.layout.y)} style={{ backgroundColor: sheetBg, borderTopLeftRadius: 32, borderTopRightRadius: 32, paddingTop: 22 }}>
+            <View
+              onLayout={(e) => {
+                sheetTopRef.current = e.nativeEvent.layout.y;
+                setSheetTop(e.nativeEvent.layout.y);
+              }}
+              style={{ backgroundColor: sheetBg, borderTopLeftRadius: 32, borderTopRightRadius: 32, paddingTop: 22 }}
+            >
               {/* Avisos del plan al administrador (y al líder en solo lectura) */}
               {planNotice ? (
                 <Reveal index={1} style={{ paddingHorizontal: 20, paddingBottom: 14 }}>
