@@ -9,3 +9,5 @@ export function setChromeHidden(h: boolean) {
   hidden = h;
   Animated.timing(chromeHide, { toValue: h ? 1 : 0, duration: 220, easing: Easing.out(Easing.cubic), useNativeDriver: false }).start();
 }
+
+export const isChromeHidden = () => hidden;

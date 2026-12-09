@@ -1,6 +1,6 @@
 import React, { useRef, useState } from 'react';
-import { Animated, Easing, FlatList, ScrollView, View } from 'react-native';
-import { chromeHide, setChromeHidden } from '../ui/dockFx';
+import { Animated, Easing, FlatList, ScrollView, useWindowDimensions, View } from 'react-native';
+import { chromeHide, isChromeHidden, setChromeHidden } from '../ui/dockFx';
 import { Gallery, Thumb } from '../ui/Art';
 import { Avatar } from '../ui/Cards';
 import { Card, Fab, TAB_SPACE, useInsets } from '../ui/Chrome';
@@ -36,27 +36,57 @@ export function FeedScreen({ goPrayers, goProfile, goReview, goGroups }: { goPra
   const y = useRef(new Animated.Value(0)).current;
   const listRef = useRef<FlatList<Announcement>>(null);
   const sheetTopRef = useRef(0);
+  const { height: winH } = useWindowDimensions();
+  // Escondido/visible de las barras con histéresis: se esconde tras bajar ~24 px leyendo; solo vuelve tras subir ~64 px (o al llegar arriba).
   const lastY = useRef(0);
-  // Leyendo hacia abajo se esconden la barra y el dock (más espacio); al subir un poco vuelven.
+  const dirRef = useRef(0);
+  const anchor = useRef(0);
+  const lockUntil = useRef(0);
+  const toggleChrome = (hide: boolean) => {
+    setChromeHidden(hide);
+    lockUntil.current = Date.now() + 280; // el cambio de tamaño de la lista dispara eventos de scroll falsos
+    anchor.current = lastY.current;
+    dirRef.current = 0;
+  };
+  const apply = (hide: boolean) => {
+    if (isChromeHidden() === hide) return;
+    toggleChrome(hide);
+  };
   const onScroll = Animated.event([{ nativeEvent: { contentOffset: { y } } }], {
     useNativeDriver: true,
     listener: (e: any) => {
       const v = e.nativeEvent.contentOffset.y as number;
+      if (Date.now() < lockUntil.current) {
+        lastY.current = v;
+        return;
+      }
       const d = v - lastY.current;
       lastY.current = v;
-      if (v <= sheetTopRef.current * 0.6) setChromeHidden(false);
-      else if (d > 5) setChromeHidden(true);
-      else if (d < -5) setChromeHidden(false);
+      if (v <= 8) {
+        apply(false);
+        anchor.current = v;
+        return;
+      }
+      const nd = d > 0 ? 1 : d < 0 ? -1 : 0;
+      if (nd !== 0 && nd !== dirRef.current) {
+        dirRef.current = nd;
+        anchor.current = v - d;
+      }
+      const travel = v - anchor.current;
+      if (travel > 24 && v > 40) apply(true);
+      else if (travel < -64) apply(false);
     },
   });
-  // Elástico: al soltar con la hoja a medias, se va hacia donde iba el gesto (arriba o abajo).
+  // Elástico: al soltar con la hoja a medias, sigue hacia donde iba el dedo (arriba o abajo).
+  const dragStart = useRef(0);
   const snap = (e: any) => {
     const v = e.nativeEvent.contentOffset.y as number;
     const vel = e.nativeEvent.velocity?.y ?? 0;
     const top = sheetTopRef.current;
     if (top <= 0 || v <= 1 || v >= top) return;
-    const target = vel > 0.25 ? top : vel < -0.25 ? 0 : v > top / 2 ? top : 0;
-    listRef.current?.scrollToOffset({ offset: target, animated: true });
+    const moved = v - dragStart.current;
+    const up = Math.abs(moved) >= 8 ? moved > 0 : Math.abs(vel) > 0.1 ? vel > 0 : v > top / 2;
+    listRef.current?.scrollToOffset({ offset: up ? top : 0, animated: true });
   };
   const recede = (range: number, lag: number, minScale: number) => ({
     opacity: y.interpolate({ inputRange: [0, range], outputRange: [1, 0], easing: Easing.inOut(Easing.quad), extrapolate: 'clamp' }),
@@ -70,7 +100,6 @@ export function FeedScreen({ goPrayers, goProfile, goReview, goGroups }: { goPra
   const ticketFx = recede(190, 0.6, 0.92);
   const barH = top + 66;
   const [sheetTop, setSheetTop] = useState(0);
-  const [listH, setListH] = useState(0);
   // Tope en iOS: si el gesto empieza con la lista ya arriba se permite halar (actualizar); si viene de abajo, el impulso se detiene en el tope sin rebote elástico.
   const [canPull, setCanPull] = useState(true);
   const ev = app.eventsUpcoming[0];
@@ -179,15 +208,17 @@ export function FeedScreen({ goPrayers, goProfile, goReview, goGroups }: { goPra
         onScroll={onScroll}
         bounces={canPull}
         alwaysBounceVertical={canPull}
-        onScrollBeginDrag={(e) => setCanPull(e.nativeEvent.contentOffset.y <= 1)}
+        onScrollBeginDrag={(e) => {
+          dragStart.current = e.nativeEvent.contentOffset.y;
+          setCanPull(e.nativeEvent.contentOffset.y <= 1);
+        }}
         onScrollEndDrag={snap}
         ref={listRef as any}
         scrollEventThrottle={16}
         initialNumToRender={6}
         maxToRenderPerBatch={6}
         windowSize={7}
-        onLayout={(e) => setListH(e.nativeEvent.layout.height)}
-        contentContainerStyle={{ paddingTop: barH, minHeight: listH + sheetTop }}
+        contentContainerStyle={{ paddingTop: barH, minHeight: winH + sheetTop }}
         showsVerticalScrollIndicator={false}
         ListFooterComponent={<View style={{ height: TAB_SPACE + 40, backgroundColor: sheetBg }} />}
         ListHeaderComponent={
