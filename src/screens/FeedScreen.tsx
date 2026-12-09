@@ -1,6 +1,6 @@
 import React, { useRef, useState } from 'react';
 import { Animated, Easing, ScrollView, View } from 'react-native';
-import { Gallery } from '../ui/Art';
+import { Gallery, Thumb } from '../ui/Art';
 import { Avatar } from '../ui/Cards';
 import { Card, Fab, TAB_SPACE, useInsets } from '../ui/Chrome';
 import { PostCard, PostHeader, Stat } from '../ui/Post';
@@ -328,7 +328,7 @@ export function FeedScreen({ goPrayers, goProfile, goReview, goGroups }: { goPra
                 </Reveal>
               ) : null}
 
-              <View style={{ paddingHorizontal: 20, gap: 18, paddingTop: 16, paddingBottom: 18 }}>
+              <View style={{ paddingHorizontal: 20, gap: 18, paddingTop: 16, paddingBottom: 4 }}>
                 {app.published.length > 0 && (
                   <Txt v="smallS" style={{ fontFamily: OF.m, fontSize: 16 }}>
                     Comunicados
@@ -350,15 +350,15 @@ export function FeedScreen({ goPrayers, goProfile, goReview, goGroups }: { goPra
           </>
         }
         renderItem={({ item: a, index: i }) => {
-          const card = (
-            <View style={{ gap: 18 }}>
+          const row = (
+            <View>
               {i === 0 && a.urgent && <SectionLabel icon="flame" label="Urgente" />}
               {i === 0 && !a.urgent && a.pinnedAt != null && <SectionLabel icon="pin" label="Fijados" />}
               {i === firstUnpinned && firstUnpinned > 0 && <SectionLabel label="Recientes" />}
-              <AnnouncementCard a={a} />
+              <AnnouncementRow a={a} last={i === app.published.length - 1} />
             </View>
           );
-          return <View style={{ paddingHorizontal: 20, paddingBottom: 18, backgroundColor: sheetBg }}>{i < 6 ? <Reveal index={i + 3}>{card}</Reveal> : card}</View>;
+          return <View style={{ paddingHorizontal: 20, backgroundColor: sheetBg }}>{i < 6 ? <Reveal index={i + 3}>{row}</Reveal> : row}</View>;
         }}
       />
       {app.isMod && <Fab label="Nuevo comunicado" onPress={() => app.openSheet('announcement')} />}
@@ -428,6 +428,64 @@ function HeroTicket({ e, onOpen, onGo }: { e: CalEvent; onOpen: () => void; onGo
           )}
         </View>
       </View>
+    </Press>
+  );
+}
+
+/** Fila compacta de comunicado: miniatura, título, cuándo y vistas, y una etiqueta (urgente o me gusta). Mantén pulsado para el menú. */
+function AnnouncementRow({ a, last }: { a: Announcement; last: boolean }) {
+  const { c } = useTheme();
+  const app = useApp();
+  const openMenu = useAnnMenu(a);
+  const open = () => app.openDetail('announcement', a.id);
+  const when = timeAgo(a.publishedAt ?? a.createdAt);
+  const first = a.images[0];
+  const tint = c.tints[(a.id.charCodeAt(0) + a.id.length) % c.tints.length];
+  return (
+    <Press
+      onPress={open}
+      onLongPress={openMenu ?? undefined}
+      scaleTo={0.99}
+      accessibilityRole="button"
+      accessibilityLabel={`Abrir comunicado ${a.title}${a.iRead ? '' : ', sin leer'}`}
+      style={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 14, borderBottomWidth: last ? 0 : 1, borderBottomColor: c.line }}
+    >
+      <View style={{ width: 56, height: 56, borderRadius: 16, overflow: 'hidden', backgroundColor: a.urgent ? D_RUST : tint, alignItems: 'center', justifyContent: 'center' }}>
+        {first ? <Thumb img={first} /> : <Icon name={a.urgent ? 'flame' : 'book'} size={22} color={a.urgent ? '#FFFFFF' : c.ink} />}
+      </View>
+      <View style={{ flex: 1, minWidth: 0 }}>
+        <Txt numberOfLines={2} style={{ fontFamily: a.iRead ? OF.r : OF.m, fontSize: 19, lineHeight: 23, color: c.ink }}>
+          {a.title}
+        </Txt>
+        <Txt v="tiny" color="inkSoft" style={{ fontFamily: OF.r, marginTop: 3 }}>
+          {a.pinnedAt != null ? 'Fijado · ' : ''}
+          {when} · {a.readCount} {a.readCount === 1 ? 'vista' : 'vistas'}
+        </Txt>
+      </View>
+      {a.urgent ? (
+        <View style={{ backgroundColor: c.dangerSoft, borderRadius: 8, paddingHorizontal: 10, paddingVertical: 6 }}>
+          <Txt v="tiny" style={{ color: c.danger, fontFamily: OF.m }}>
+            Urgente
+          </Txt>
+        </View>
+      ) : (
+        <View
+          style={{
+            backgroundColor: c.surface === '#FFFFFF' ? '#EEEEE7' : c.surfaceAlt,
+            borderRadius: 8,
+            paddingHorizontal: 10,
+            paddingVertical: 6,
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: 4,
+          }}
+        >
+          <Txt v="tiny" style={{ color: c.ink, fontFamily: OF.m }}>
+            {a.likeCount}
+          </Txt>
+          <Icon name="heart" size={12} color={a.iLiked ? c.danger : c.ink} stroke={2.2} />
+        </View>
+      )}
     </Press>
   );
 }
