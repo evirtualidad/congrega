@@ -2,11 +2,11 @@
  * Textos legales de Congrega. Se muestran dentro de la app (Perfil y registro) y se publican como páginas web
  * con `node --experimental-strip-types scripts/build-legal.mts` (carpeta legal/), para las fichas de las tiendas.
  *
- * ANTES DE PUBLICAR: cambia SOPORTE_EMAIL por un correo real que leas, y RESPONSABLE por el nombre de la persona o
- * empresa que opera Congrega. Estos textos son una base razonable, no asesoría legal: haz que los revise un abogado.
+ * SOPORTE_EMAIL y RESPONSABLE ya son los reales (Evirtualidad). Estos textos son una base razonable, no asesoría legal:
+ * haz que los revise un abogado antes de publicar en las tiendas.
  */
 export const SOPORTE_EMAIL = 'evirtualidad@gmail.com';
-export const RESPONSABLE = 'el equipo de Congrega';
+export const RESPONSABLE = 'Evirtualidad';
 export const LEGAL_FECHA = '3 de diciembre de 2026';
 
 export type LegalKind = 'privacy' | 'terms';
