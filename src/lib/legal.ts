@@ -5,7 +5,7 @@
  * ANTES DE PUBLICAR: cambia SOPORTE_EMAIL por un correo real que leas, y RESPONSABLE por el nombre de la persona o
  * empresa que opera Congrega. Estos textos son una base razonable, no asesoría legal: haz que los revise un abogado.
  */
-export const SOPORTE_EMAIL = 'soporte@congrega.app';
+export const SOPORTE_EMAIL = 'evirtualidad@gmail.com';
 export const RESPONSABLE = 'el equipo de Congrega';
 export const LEGAL_FECHA = '3 de diciembre de 2026';
 
