@@ -1,7 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Animated, BackHandler, StyleSheet, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
-import { chromeHide, setChromeHidden } from '../ui/dockFx';
 import { RevealContext } from '../ui/Motion';
 import { EASE, T, dur } from '../ui/motion-tokens';
 import { TabBar, TabDef, useBarColor, useInsets, useKeyboardInset } from '../ui/Chrome';
@@ -34,7 +33,6 @@ export function Main() {
   const barColor = useBarColor();
   const kb = useKeyboardInset();
   const [cur, setCur] = useState<Tab>('home');
-  const [dockH, setDockH] = useState(0);
   const [prev, setPrev] = useState<Tab | null>(null);
   const [groupId, setGroupId] = useState<string | null>(null);
   const [ctab, setCtab] = useState<CommunityTab>('prayers');
@@ -57,7 +55,6 @@ export function Main() {
 
   const go = (k: Tab) => {
     if (k === cur) return;
-    setChromeHidden(false);
     if (k === 'admin') back.current = 'profile';
     else if (k === 'review') back.current = cur === 'home' ? 'home' : 'admin';
     else if (k === 'members') back.current = 'admin';
@@ -156,7 +153,7 @@ export function Main() {
       {/* El Inicio tiene cabecera oscura: iconos claros allí, aunque el tema sea claro */}
       <StatusBar style={dark || cur === 'home' ? 'light' : 'dark'} />
       {/* El contenido cubre la barra con las esquinas inferiores redondeadas (redondeo inverso) */}
-      <Animated.View style={{ flex: 1, backgroundColor: c.bg, borderBottomLeftRadius: kb.open ? 0 : 30, borderBottomRightRadius: kb.open ? 0 : 30, overflow: 'hidden', marginBottom: chromeHide.interpolate({ inputRange: [0, 1], outputRange: [0, -dockH] }) }}>
+      <View style={{ flex: 1, backgroundColor: c.bg, borderBottomLeftRadius: kb.open ? 0 : 30, borderBottomRightRadius: kb.open ? 0 : 30, overflow: 'hidden' }}>
         {prev && layer(prev, false)}
         {layer(cur, true)}
         {app.offlineSince != null && (
@@ -167,12 +164,8 @@ export function Main() {
             </View>
           </View>
         )}
-      </Animated.View>
-      {!kb.open && (
-        <Animated.View onLayout={(e) => setDockH(e.nativeEvent.layout.height)} style={{ transform: [{ translateY: chromeHide.interpolate({ inputRange: [0, 1], outputRange: [0, dockH] }) }] }}>
-          <TabBar tabs={tabs} value={cur === 'review' && back.current === 'home' ? 'home' : SUB.includes(cur) ? 'profile' : cur} onChange={(k) => go(k as Tab)} onReselect={(k) => { if (k === 'community') setGroupId(null); if (SUB.includes(cur)) go(k as Tab); }} />
-        </Animated.View>
-      )}
+      </View>
+      {!kb.open && <TabBar tabs={tabs} value={cur === 'review' && back.current === 'home' ? 'home' : SUB.includes(cur) ? 'profile' : cur} onChange={(k) => go(k as Tab)} onReselect={(k) => { if (k === 'community') setGroupId(null); if (SUB.includes(cur)) go(k as Tab); }} />}
     </View>
   );
 }

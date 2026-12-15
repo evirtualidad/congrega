@@ -1,6 +1,5 @@
 import React, { useRef, useState } from 'react';
 import { Animated, Easing, FlatList, ScrollView, useWindowDimensions, View } from 'react-native';
-import { chromeHide, isChromeHidden, setChromeHidden } from '../ui/dockFx';
 import { Gallery, Thumb } from '../ui/Art';
 import { Avatar } from '../ui/Cards';
 import { Card, Fab, TAB_SPACE, useInsets } from '../ui/Chrome';
@@ -37,46 +36,7 @@ export function FeedScreen({ goPrayers, goProfile, goReview, goGroups }: { goPra
   const listRef = useRef<FlatList<Announcement>>(null);
   const sheetTopRef = useRef(0);
   const { height: winH } = useWindowDimensions();
-  // Escondido/visible de las barras con histéresis: se esconde tras bajar ~24 px leyendo; solo vuelve tras subir ~64 px (o al llegar arriba).
-  const lastY = useRef(0);
-  const dirRef = useRef(0);
-  const anchor = useRef(0);
-  const lockUntil = useRef(0);
-  const toggleChrome = (hide: boolean) => {
-    setChromeHidden(hide);
-    lockUntil.current = Date.now() + 280; // el cambio de tamaño de la lista dispara eventos de scroll falsos
-    anchor.current = lastY.current;
-    dirRef.current = 0;
-  };
-  const apply = (hide: boolean) => {
-    if (isChromeHidden() === hide) return;
-    toggleChrome(hide);
-  };
-  const onScroll = Animated.event([{ nativeEvent: { contentOffset: { y } } }], {
-    useNativeDriver: true,
-    listener: (e: any) => {
-      const v = e.nativeEvent.contentOffset.y as number;
-      if (Date.now() < lockUntil.current) {
-        lastY.current = v;
-        return;
-      }
-      const d = v - lastY.current;
-      lastY.current = v;
-      if (v <= 8) {
-        apply(false);
-        anchor.current = v;
-        return;
-      }
-      const nd = d > 0 ? 1 : d < 0 ? -1 : 0;
-      if (nd !== 0 && nd !== dirRef.current) {
-        dirRef.current = nd;
-        anchor.current = v - d;
-      }
-      const travel = v - anchor.current;
-      if (travel > 24 && v > 40) apply(true);
-      else if (travel < -64) apply(false);
-    },
-  });
+  const onScroll = Animated.event([{ nativeEvent: { contentOffset: { y } } }], { useNativeDriver: true });
   // Elástico: al soltar con la hoja a medias, sigue hacia donde iba el dedo (arriba o abajo).
   const dragStart = useRef(0);
   const snap = (e: any) => {
@@ -98,7 +58,6 @@ export function FeedScreen({ goPrayers, goProfile, goReview, goGroups }: { goPra
   });
   const greetFx = recede(200, 0.7, 0.92);
   const ticketFx = recede(190, 0.6, 0.92);
-  const barH = top + 66;
   const [sheetTop, setSheetTop] = useState(0);
   // Tope en iOS: si el gesto empieza con la lista ya arriba se permite halar (actualizar); si viene de abajo, el impulso se detiene en el tope sin rebote elástico.
   const [canPull, setCanPull] = useState(true);
@@ -159,47 +118,13 @@ export function FeedScreen({ goPrayers, goProfile, goReview, goGroups }: { goPra
             position: 'absolute',
             left: 0,
             right: 0,
-            top: barH + sheetTop + 60,
+            top: top + 4 + sheetTop + 60,
             height: 3000,
             backgroundColor: sheetBg,
             transform: [{ translateY: Animated.multiply(y, -1) }],
           }}
         />
       )}
-
-      {/* Barra fija: congregación + perfil. La hoja pasa por debajo. Se esconde al leer hacia abajo (queda una franja para la hora y la batería). */}
-      <Animated.View
-        pointerEvents="box-none"
-        style={{ position: 'absolute', top: 0, left: 0, right: 0, zIndex: 5, transform: [{ translateY: chromeHide.interpolate({ inputRange: [0, 1], outputRange: [0, -66] }) }] }}
-      >
-        <Animated.View
-          style={{
-            backgroundColor: heroBg,
-            transform: [{ translateY: y.interpolate({ inputRange: [-300, 0], outputRange: [300, 0], extrapolateRight: 'clamp' }) }],
-            paddingTop: top + 8,
-            paddingBottom: 10,
-            paddingHorizontal: 20,
-            flexDirection: 'row',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-          }}
-        >
-          <View style={{ flexShrink: 1, minHeight: 44, justifyContent: 'center' }}>
-            <Txt v="body" numberOfLines={1} style={{ color: D_INK, fontFamily: OF.m, fontSize: 17, lineHeight: 22 }}>
-              {app.cong?.name}
-            </Txt>
-            {app.isAdmin && (
-              <Txt v="tiny" numberOfLines={1} style={{ color: D_SOFT, fontFamily: OF.r }}>
-                {planLabel}
-              </Txt>
-            )}
-          </View>
-          <Press onPress={goProfile} accessibilityRole="button" accessibilityLabel="Abrir mi perfil" scaleTo={0.9}>
-            <Avatar name={me.name} size={44} />
-          </Press>
-        </Animated.View>
-      </Animated.View>
-      <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, height: top, zIndex: 6, backgroundColor: heroBg }} />
 
       <Animated.FlatList
         data={app.published}
@@ -218,7 +143,8 @@ export function FeedScreen({ goPrayers, goProfile, goReview, goGroups }: { goPra
         initialNumToRender={6}
         maxToRenderPerBatch={6}
         windowSize={7}
-        contentContainerStyle={{ paddingTop: barH, minHeight: winH + sheetTop }}
+        style={{ marginTop: top + 4 }}
+        contentContainerStyle={{ minHeight: winH + sheetTop }}
         showsVerticalScrollIndicator={false}
         ListFooterComponent={<View style={{ height: TAB_SPACE + 40, backgroundColor: sheetBg }} />}
         ListHeaderComponent={
@@ -226,6 +152,21 @@ export function FeedScreen({ goPrayers, goProfile, goReview, goGroups }: { goPra
             {/* Cabecera oscura: saludo + ticket del próximo evento (rezagada: la hoja la va cubriendo) */}
             <View style={{ paddingHorizontal: 20, paddingTop: 6, paddingBottom: 26 }}>
               <Animated.View style={greetFx}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 44, marginBottom: 14 }}>
+                  <View style={{ flexShrink: 1, justifyContent: 'center' }}>
+                    <Txt v="body" numberOfLines={1} style={{ color: D_INK, fontFamily: OF.m, fontSize: 17, lineHeight: 22 }}>
+                      {app.cong?.name}
+                    </Txt>
+                    {app.isAdmin && (
+                      <Txt v="tiny" numberOfLines={1} style={{ color: D_SOFT, fontFamily: OF.r }}>
+                        {planLabel}
+                      </Txt>
+                    )}
+                  </View>
+                  <Press onPress={goProfile} accessibilityRole="button" accessibilityLabel="Abrir mi perfil" scaleTo={0.9}>
+                    <Avatar name={me.name} size={44} />
+                  </Press>
+                </View>
                 <Txt v="small" style={{ color: D_SOFT, fontFamily: OF.r, fontSize: 14 }}>
                   Hola, {firstName(me.name)}
                 </Txt>

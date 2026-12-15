@@ -148,3 +148,4 @@ Conserva el diseño de la versión oficial (índigo, Bricolage + Figtree, pastel
 - Fuente nueva: `@expo-google-fonts/outfit` (solo el Inicio la usa). Requiere `npm install` y APK nuevo.
 - Prueba: el resto de pantallas y el dock no cambian.
 - Inicio D: elástico al soltar (si la hoja queda a medias, sigue hacia donde iba el gesto: arriba o abajo) y, al leer hacia abajo, se esconden la barra superior (queda una franja para hora/batería) y el dock; vuelven al subir un poco o al cambiar de pestaña. Código: `src/ui/dockFx.ts`.
+- Inicio D (ajuste): el dock vuelve a ser fijo (ya no se esconde). La fila de congregación/perfil ahora va dentro de la cabecera y se va con el scroll, así que al subir la hoja blanca cubre casi toda la pantalla, dejando solo un margen oscuro para la hora, la batería y la isla dinámica. Se quita `src/ui/dockFx.ts`.
