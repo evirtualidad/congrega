@@ -140,3 +140,7 @@ Conserva el diseño de la versión oficial (índigo, Bricolage + Figtree, pastel
 - **Recordatorio de proyecto por vencer**: cada día (8:00 Honduras), si la fecha límite es en 3 días o menos y la meta no se cumplió, aviso push al encargado, tesoreros y administradores (una vez por fecha límite). Edge function `push` v14.
 - Migración: `20261207_finanzas_reportes.sql` (ya aplicada).
 - Pendiente de probar en dispositivo; requiere APK nuevo (expo-file-system / expo-sharing).
+
+## Administrar por secciones
+- Aprobaciones queda arriba como acceso destacado (con el contador de pendientes).
+- Pestañas **Personas** (código de invitación, Miembros, Grupos y cargos) y **Paquete** (uso del plan y cambio de paquete). Los moderadores solo ven Aprobaciones e Invitar.
